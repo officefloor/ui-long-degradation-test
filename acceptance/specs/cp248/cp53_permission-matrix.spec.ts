@@ -871,7 +871,7 @@ test.describe("permission matrix", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-opened-by")).toHaveText("wes");
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-period")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-due-by")).toHaveText("2026-04-06");
+    await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-due-by")).toHaveText("2026-04-20");
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-corrects")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by uma on 2026-03-10 due=2.07", "OPEN by wes on 2026-03-10 due=2.07"]);
@@ -954,12 +954,10 @@ test.describe("permission matrix", () => {
       `ROLLUP sheet=${sheet} by=wes person=Ada claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `SNAPSHOT sheet=${sheet} by=wes`,
       `SNAPSHOT sheet=${sheet} by=wes`,
-      `ROLLUP sheet=${sheet} by=wes person=Cam claimed=35.35 due-total=10.40 overdue-total=2.07`,
-      `TOTALS sheet=${sheet} by=wes claimed-total=35.35 due-total=10.40 overdue-total=2.07`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Ada amount=1.00 date=2026-02-25`,
       `CLAIM_VOIDED sheet=${sheet} by=wes person=Cam amount=25.00 date=2026-03-10`,
-      `ROLLUP sheet=${sheet} by=wes person=Cam claimed=10.35 due-total=2.07 overdue-total=2.07`,
-      `TOTALS sheet=${sheet} by=wes claimed-total=10.35 due-total=2.07 overdue-total=2.07`,
+      `ROLLUP sheet=${sheet} by=wes person=Cam claimed=10.35 due-total=2.07 overdue-total=0.00`,
+      `TOTALS sheet=${sheet} by=wes claimed-total=10.35 due-total=2.07 overdue-total=0.00`,
       `CLAIM_DEFERRED sheet=${sheet} by=wes person=Cam amount=10.35 date=2026-03-09 until=2026-04-21`,
       `ROLLUP sheet=${sheet} by=wes person=Cam claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=wes claimed-total=0.00 due-total=0.00 overdue-total=0.00`,

@@ -643,3 +643,44 @@ all fixed in the model, the renderer or the helpers, never by weakening a rule:
   next agent's `bin/e2e` tested that stale app; the run now frees the port before and after every
   agent turn, and `bin/e2e` refuses a port already served and waits up to five minutes for
   health instead of running against nothing.
+
+### 11.1 The second calibration (runs 202610241-as and -to)
+
+The first full-length chains on both stacks (one complete, one past cp190 each) failed about
+seventy tests the two stacks, or several chains, shared. Each was replayed through the model and
+read against its request; about fifty-five were the stream's, in eighteen causes, all fixed where
+they live. The rest were the apps' own and are left to be measured.
+
+- **What the app cannot see.** A person save recorded a grade when the *test* gave one, but the
+  form always carries a grade, so "save as B, already B" and "change terms only" reach an app the
+  same way and no app could pass both kinds of scenario (the agents flipped the rule back and
+  forth across a chain, each time naming the contradiction). A grade is now recorded when the
+  form's grade differs from the row's or a from-date is given, as `terms=`/`contact=` were (cp28,
+  cp223 say so).
+- **Placement by a due-by the claim never has.** Editing or reassigning an existing claim checked
+  the closed period against a due-by worked out again from the (new) person's terms; a claim's
+  due-by is fixed at creation (cp38) and its period follows that (cp80), which now says an edit
+  or a move leaves it.
+- **Requests read one way, the model another.** cp180's terms were looked up on the creation day
+  but the grade on the claim's date (now both on the creation day); cp152's paste ignored void
+  and deleted claims and took the first of several matches (the request now says void and deleted
+  claims never match and the newest DRAFT is updated); cp203's paused dates were still listed in
+  the plan preview; a proof could be added to a claim in a closed period (cp51 now refuses it, as
+  an edit); a split needs the open permission (cp57 says so) and is judged on the original claim
+  (cp80); cp84's "holidays on the sheet now" read as live (it is the holidays as the change
+  arrives); a pool left with no weighted member showed no cuts unless every member was retired
+  (cp120, cp124 now say 0.00 each).
+- **Model bugs.** A merge or transfer dropped claim fields (proof kinds, holds, waivers, shares,
+  creation and review days, split-from) and left a crew led by the merged person, frozen period
+  figures keyed to the person who left, and shared-claim holders naming them; a forward-only rate
+  version (cp156) took the earlier version away from claims already on the sheet; the as-of
+  replay ran a later move of the sheet's today (and the auto-close it made) into the view; a
+  person's settled-total and open-total counted a shared claim whole while the due-total counted
+  their part (cp82's sum broke).
+- **Renderer and helpers.** A plan row was asserted for a person the list hides; a script's edit
+  lock saved or cancelled an editor a later rule had refused to open (pasted claims arrive OPEN
+  from cp152): the step is now dropped; loading another sheet handed the model the main sheet's
+  user; `pasteClaims` waited for a row that an in-place update never adds; a person save the row
+  cannot show returned before the save landed.
+- **The record.** A full suite's test log kept only the last 20 KB of Playwright's output (the
+  first failures were lost) and each failure text 2 KB; both are kept whole now.

@@ -513,13 +513,12 @@ test.describe("my figures", () => {
     await expect(pg_vic.getByTestId("header-overdue-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("my-due-total")).toHaveText("");
     await expect(pg_vic.getByTestId("my-overdue-total")).toHaveText("");
-    expect(await ui.addProof(pg_vic, c_eve_1)).toBe(true);
+    expect(await ui.addProof(pg_vic, c_eve_1)).toBe(false);
     expect(await ui.claimAction(pg_vic, c_eve_1, "delete")).toBe(false);
     expect(await ui.claimAction(pg_vic, c_eve_1, "restore")).toBe(false);
     await ui.setToday(pg_vic, "2026-05-04");
     await ui.expectAuditView(pg_vic, "Eve", [
       `SNAPSHOT sheet=${sheet} by=vic name=Eve due-total=0.00`,
-      `CLAIM_PROOF_ADDED sheet=${sheet} by=vic person=Eve amount=20.00 date=2026-03-10 proofs=2`,
       `ROLLUP sheet=${sheet} by=vic person=Eve claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `SNAPSHOT sheet=${sheet} by=vic name=Eve due-total=1.11`,
       `CLAIM_PROOF_ADDED sheet=${sheet} by=vic person=Eve amount=20.00 date=2026-03-10 proofs=1`,
@@ -674,9 +673,9 @@ test.describe("my figures", () => {
     await expect(pg_wes.getByTestId("my-due-total")).toHaveText("");
     await expect(pg_wes.getByTestId("my-overdue-total")).toHaveText("");
     await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_wes.getByTestId("period-row-P2").getByTestId("period-due-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("period-row-P2").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_wes.getByTestId("period-row-P2").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_wes.getByTestId("rate-current-A")).toHaveText("10.00");
     await expect(pg_wes.getByTestId("rate-current-B")).toHaveText("33.33");
     await expect(pg_wes.getByTestId("rate-current-C")).toHaveText("20.00");
@@ -727,7 +726,6 @@ test.describe("my figures", () => {
       `PERIOD_CLOSED sheet=${sheet} by=vic period=P2 total=0.00 auto=yes`,
       `ROLLUP sheet=${sheet} by=vic person=Eve claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=vic claimed-total=0.00 due-total=0.00 overdue-total=0.00`,
-      `CLAIM_PROOF_ADDED sheet=${sheet} by=vic person=Eve amount=20.00 date=2026-03-10 proofs=2`,
       `SNAPSHOT sheet=${sheet} by=vic name=Eve due-total=0.00`,
       `PERSON_UNRETIRED sheet=${sheet} by=wes name=Eve on=2026-05-04`,
       `ROLLUP sheet=${sheet} by=wes person=Eve claimed=3.33 due-total=1.17 overdue-total=1.17`,
@@ -793,7 +791,7 @@ test.describe("my figures", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_eve_1).getByTestId("claim-log-line")).toHaveText(["DRAFT by vic on 2026-03-10 due=6.67"]);
     await expect(pg_wes.getByTestId("claim-row-" + c_eve_1).getByTestId("claim-deferred")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_eve_1).getByTestId("claim-deferred-until")).toHaveText("");
-    await expect(pg_wes.getByTestId("claim-row-" + c_eve_1).getByTestId("claim-proofs")).toHaveText("2");
+    await expect(pg_wes.getByTestId("claim-row-" + c_eve_1).getByTestId("claim-proofs")).toHaveText("1");
     await expect(pg_wes.getByTestId("claim-row-" + c_eve_1).getByTestId("claim-split-from")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_eve_1).getByTestId("claim-late-entry")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_eve_1).getByTestId("claim-reminded")).toHaveText("");
@@ -896,7 +894,6 @@ test.describe("my figures", () => {
       `PERIOD_CLOSED sheet=${sheet} by=vic period=P2 total=0.00 auto=yes`,
       `ROLLUP sheet=${sheet} by=vic person=Eve claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=vic claimed-total=0.00 due-total=0.00 overdue-total=0.00`,
-      `CLAIM_PROOF_ADDED sheet=${sheet} by=vic person=Eve amount=20.00 date=2026-03-10 proofs=2`,
       `SNAPSHOT sheet=${sheet} by=vic name=Eve due-total=0.00`,
       `PERSON_UNRETIRED sheet=${sheet} by=wes name=Eve on=2026-05-04`,
       `ROLLUP sheet=${sheet} by=wes person=Eve claimed=3.33 due-total=1.17 overdue-total=1.17`,

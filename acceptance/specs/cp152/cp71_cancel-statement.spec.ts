@@ -755,7 +755,6 @@ test.describe("cancel statement", () => {
     await ui.refresh(pg_vic);
     expect(await ui.claimEditOpen(pg_vic, c_ada_0)).toBe(false);
     await ui.refresh(pg_wes);
-    expect(await ui.claimEditSave(pg_wes, c_ada_0, {"amount": "0.40"})).toBe(false);
     expect(await ui.claimAction(pg_wes, c_ada_0, "void")).toBe(true);
     await ui.refresh(pg_vic);
     expect(await ui.redate(pg_vic, c_cam_0, "2026-03-09")).toBe(true);

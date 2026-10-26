@@ -545,7 +545,6 @@ test.describe("settle as of date", () => {
     const pg_wes = await ui.userPage(browser, "wes", sheet);
     expect(await ui.claimEditOpen(pg_wes, c_ada_0)).toBe(false);
     await ui.refresh(pg_uma);
-    expect(await ui.claimEditSave(pg_uma, c_ada_0, {"amount": "20.00"})).toBe(false);
     expect(await ui.search(pg_uma, "a")).toEqual([`${sheet} Ada (C) 0.00`, `${sheet}-p Cam (A) 0.00`]);
     expect(await ui.inlineGrade(pg_uma, p_ada, "A")).toBe(true);
     const pg_vic = await ui.userPage(browser, "vic", sheet);

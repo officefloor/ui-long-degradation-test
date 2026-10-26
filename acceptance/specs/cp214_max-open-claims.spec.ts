@@ -1032,7 +1032,7 @@ test.describe("max open claims", () => {
     await expect(pg_uma.getByTestId("dash-overdue-count")).toHaveText("");
     await expect(pg_uma.getByTestId("note-line")).toHaveText([]);
     await expect(pg_uma.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-generated")).toHaveText("0");
-    await expect(pg_uma.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-next-dates")).toHaveText("2026-03-15, 2026-04-15");
+    await expect(pg_uma.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-next-dates")).toHaveText("");
     await expect(pg_uma.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-paused")).toHaveText("yes");
     await expect(pg_uma.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-change-line")).toHaveText([]);
     await ui.expectAudit(sheet, [

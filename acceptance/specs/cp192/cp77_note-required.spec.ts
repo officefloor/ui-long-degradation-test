@@ -160,7 +160,6 @@ test.describe("note required", () => {
     await ui.refresh(pg_uma);
     expect(await ui.claimEditOpen(pg_uma, c_ben_1)).toBe(false);
     await ui.refresh(pg_wes);
-    expect(await ui.claimEditSave(pg_wes, c_ben_1, {"amount": "10.25"})).toBe(false);
     const pg_vic = await ui.userPage(browser, "vic", sheet);
     expect(await ui.claimAction(pg_vic, c_ben_0, "settle")).toBe(true);
     await ui.setAsOf(pg_vic, "2026-03-15");

@@ -1203,14 +1203,14 @@ test.describe("plans", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-status")).toHaveText("OPEN");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-due")).toHaveText("1.00");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-status")).toHaveText("DRAFT");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-status")).toHaveText("OPEN");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-stated")).toHaveText("no");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-due")).toHaveText("1.00");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-status")).toHaveText("OPEN");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-due")).toHaveText("7.50");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-status")).toHaveText("DRAFT");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_vic.getByTestId("rollup-claimed-total")).toHaveText("110.34");
     await expect(pg_vic.getByTestId("rollup-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("rollup-overdue-count")).toHaveText("2");
+    await expect(pg_vic.getByTestId("rollup-overdue-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("rollup-overdue-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("rollup-settled-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("rollup-open-total")).toHaveText("7.00");
@@ -1320,21 +1320,24 @@ test.describe("plans", () => {
       `PERSON_EDITED sheet=${sheet} by=vic name=Dot grade=C`,
       `CLAIM_ADDED sheet=${sheet} by=vic person=Dot amount=10.35 date=2026-03-01`,
       `CLAIM_OPENED sheet=${sheet} by=vic person=Dot amount=10.35 date=2026-03-01 number=X-1`,
-      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.35 due-total=1.00 overdue-total=1.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.35 due-total=1.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=vic claimed-total=10.35 due-total=0.00 overdue-total=0.00`,
       `CLAIM_EDITED sheet=${sheet} by=vic person=Dot amount=0.04 date=2026-03-01`,
       `CLAIM_OPENED sheet=${sheet} by=vic person=Dot amount=0.04 date=2026-03-01 number=X-2`,
-      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.39 due-total=2.00 overdue-total=2.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.39 due-total=2.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=vic claimed-total=10.39 due-total=0.00 overdue-total=0.00`,
       `CLAIM_ADDED sheet=${sheet} by=vic person=Dot amount=99.95 date=2026-03-28`,
       `CLAIM_OPENED sheet=${sheet} by=vic person=Dot amount=99.95 date=2026-03-28 number=X-3`,
-      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=110.34 due-total=7.00 overdue-total=2.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=110.34 due-total=7.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=vic claimed-total=110.34 due-total=0.00 overdue-total=0.00`,
       `CLAIM_REASSIGNED sheet=${sheet} by=vic person=Ada amount=99.95 date=2026-03-28 number=X-4 from=Dot to=Ada`,
       `ROLLUP sheet=${sheet} by=vic person=Ada claimed=99.95 due-total=5.00 overdue-total=0.00`,
-      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.39 due-total=2.00 overdue-total=2.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.39 due-total=2.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=vic claimed-total=110.34 due-total=2.00 overdue-total=0.00`,
-      `CLAIM_REASSIGNED sheet=${sheet} by=vic person=Ada amount=1.00 date=2026-03-01 from=Dot to=Ada`,
+      `CLAIM_REASSIGNED sheet=${sheet} by=vic person=Ada amount=0.04 date=2026-03-01 number=X-5 from=Dot to=Ada`,
+      `ROLLUP sheet=${sheet} by=vic person=Ada claimed=99.99 due-total=6.00 overdue-total=0.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.35 due-total=1.00 overdue-total=0.00`,
+      `TOTALS sheet=${sheet} by=vic claimed-total=110.34 due-total=1.00 overdue-total=0.00`,
       `PERSON_HELD sheet=${sheet} by=uma name=Ben from=2026-03-28`
     ]);
     await ui.clearAsOf(pg_uma);
@@ -1346,12 +1349,12 @@ test.describe("plans", () => {
     await expect(pg_vic.getByTestId("sheet-asof")).toHaveText("");
     await expect(pg_vic.getByTestId("sheet-parent")).toHaveText("");
     await expect(pg_vic.getByTestId("consolidated-people-count")).toHaveText("4");
-    await expect(pg_vic.getByTestId("consolidated-due-total")).toHaveText("2.00");
+    await expect(pg_vic.getByTestId("consolidated-due-total")).toHaveText("1.00");
     await expect(pg_vic.getByTestId("consolidated-overdue-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-name")).toHaveText("Ada");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-grade")).toHaveText("C");
-    await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-claimed")).toHaveText("99.95");
-    await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-due-total")).toHaveText("5.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-claimed")).toHaveText("99.99");
+    await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-due-total")).toHaveText("6.00");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-statement-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-stated-total")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-statement-date")).toHaveText("");
@@ -1367,29 +1370,29 @@ test.describe("plans", () => {
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-terms")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-active")).toHaveText("yes");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-aged-0-30")).toHaveText("5.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-aged-31-60")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-aged-31-60")).toHaveText("1.00");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-aged-61")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-settled-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-open-total")).toHaveText("5.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-open-total")).toHaveText("6.00");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-contact")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-aliases")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-clashing")).toHaveText("no");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-cut-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-origin")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-retirement-line")).toHaveText([]);
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-amount")).toHaveText("1.00");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-amount")).toHaveText("0.04");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-date")).toHaveText("2026-03-01");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-note")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-due")).toHaveText("1.00");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-status")).toHaveText("DRAFT");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-number")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-opened-by")).toHaveText("");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-status")).toHaveText("OPEN");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-number")).toHaveText("X-5");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-opened-by")).toHaveText("vic");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-period")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-due-by")).toHaveText("2026-03-27");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-due-by")).toHaveText("2026-04-10");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-corrects")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-log-line")).toHaveText(["DRAFT by vic on 2026-04-05 due=1.00"]);
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-log-line")).toHaveText(["DRAFT by vic on 2026-04-05 due=1.00", "OPEN by vic on 2026-04-10 due=1.00"]);
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-deferred")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-deferred-until")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_1).getByTestId("claim-proofs")).toHaveText("0");
@@ -1552,16 +1555,16 @@ test.describe("plans", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-batch")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-name")).toHaveText("Dot");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-grade")).toHaveText("C");
-    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-claimed")).toHaveText("10.39");
-    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-due-total")).toHaveText("2.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-claimed")).toHaveText("10.35");
+    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-due-total")).toHaveText("1.00");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-statement-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-stated-total")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-statement-date")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-retired")).toHaveText("no");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-retired-from")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-hold")).toHaveText("no");
-    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-overdue-count")).toHaveText("2");
-    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-overdue-total")).toHaveText("2.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-overdue-count")).toHaveText("0");
+    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-overdue-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-patrons")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-backing")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-excess")).toHaveText("0.00");
@@ -1569,10 +1572,10 @@ test.describe("plans", () => {
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-terms")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-active")).toHaveText("no");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-aged-0-30")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-aged-31-60")).toHaveText("2.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-aged-31-60")).toHaveText("1.00");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-aged-61")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-settled-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-open-total")).toHaveText("2.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-open-total")).toHaveText("1.00");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-contact")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-aliases")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_dot).getByTestId("person-clashing")).toHaveText("no");
@@ -1588,8 +1591,8 @@ test.describe("plans", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-opened-by")).toHaveText("vic");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-period")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-due-by")).toHaveText("2026-03-27");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-overdue")).toHaveText("yes");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-due-by")).toHaveText("2026-04-10");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-corrects")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-log-line")).toHaveText(["DRAFT by vic on 2026-04-10 due=1.00", "OPEN by vic on 2026-04-10 due=1.00"]);
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-deferred")).toHaveText("no");
@@ -1602,19 +1605,19 @@ test.describe("plans", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-tags")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-comments-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_2).getByTestId("claim-batch")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-amount")).toHaveText("0.04");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-amount")).toHaveText("99.95");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-date")).toHaveText("2026-03-01");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-note")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-due")).toHaveText("1.00");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-status")).toHaveText("OPEN");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-number")).toHaveText("X-2");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-opened-by")).toHaveText("vic");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-due")).toHaveText("7.50");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-status")).toHaveText("DRAFT");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-number")).toHaveText("");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-opened-by")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-period")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-due-by")).toHaveText("2026-03-27");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-overdue")).toHaveText("yes");
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-corrects")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by uma on 2026-04-05 due=7.50", "OPEN by vic on 2026-04-10 due=1.00"]);
+    await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by uma on 2026-04-05 due=7.50"]);
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-deferred")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-deferred-until")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-proofs")).toHaveText("0");
@@ -1626,8 +1629,8 @@ test.describe("plans", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-comments-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("claim-row-" + c_dot_0).getByTestId("claim-batch")).toHaveText("");
     await expect(pg_vic.getByTestId("rollup-claimed-total")).toHaveText("110.34");
-    await expect(pg_vic.getByTestId("rollup-due-total")).toHaveText("2.00");
-    await expect(pg_vic.getByTestId("rollup-overdue-count")).toHaveText("2");
+    await expect(pg_vic.getByTestId("rollup-due-total")).toHaveText("1.00");
+    await expect(pg_vic.getByTestId("rollup-overdue-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("rollup-overdue-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("rollup-settled-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("rollup-open-total")).toHaveText("7.00");
@@ -1639,7 +1642,7 @@ test.describe("plans", () => {
     await expect(pg_vic.getByTestId("header-claims-PENDING-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("header-claims-SETTLED-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("header-claims-VOID-count")).toHaveText("0");
-    await expect(pg_vic.getByTestId("header-due-total")).toHaveText("2.00");
+    await expect(pg_vic.getByTestId("header-due-total")).toHaveText("1.00");
     await expect(pg_vic.getByTestId("header-overdue-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("my-due-total")).toHaveText("");
     await expect(pg_vic.getByTestId("my-overdue-total")).toHaveText("");
@@ -1723,21 +1726,24 @@ test.describe("plans", () => {
       `PERSON_EDITED sheet=${sheet} by=vic name=Dot grade=C`,
       `CLAIM_ADDED sheet=${sheet} by=vic person=Dot amount=10.35 date=2026-03-01`,
       `CLAIM_OPENED sheet=${sheet} by=vic person=Dot amount=10.35 date=2026-03-01 number=X-1`,
-      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.35 due-total=1.00 overdue-total=1.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.35 due-total=1.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=vic claimed-total=10.35 due-total=0.00 overdue-total=0.00`,
       `CLAIM_EDITED sheet=${sheet} by=vic person=Dot amount=0.04 date=2026-03-01`,
       `CLAIM_OPENED sheet=${sheet} by=vic person=Dot amount=0.04 date=2026-03-01 number=X-2`,
-      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.39 due-total=2.00 overdue-total=2.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.39 due-total=2.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=vic claimed-total=10.39 due-total=0.00 overdue-total=0.00`,
       `CLAIM_ADDED sheet=${sheet} by=vic person=Dot amount=99.95 date=2026-03-28`,
       `CLAIM_OPENED sheet=${sheet} by=vic person=Dot amount=99.95 date=2026-03-28 number=X-3`,
-      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=110.34 due-total=7.00 overdue-total=2.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=110.34 due-total=7.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=vic claimed-total=110.34 due-total=0.00 overdue-total=0.00`,
       `CLAIM_REASSIGNED sheet=${sheet} by=vic person=Ada amount=99.95 date=2026-03-28 number=X-4 from=Dot to=Ada`,
       `ROLLUP sheet=${sheet} by=vic person=Ada claimed=99.95 due-total=5.00 overdue-total=0.00`,
-      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.39 due-total=2.00 overdue-total=2.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.39 due-total=2.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=vic claimed-total=110.34 due-total=2.00 overdue-total=0.00`,
-      `CLAIM_REASSIGNED sheet=${sheet} by=vic person=Ada amount=1.00 date=2026-03-01 from=Dot to=Ada`,
+      `CLAIM_REASSIGNED sheet=${sheet} by=vic person=Ada amount=0.04 date=2026-03-01 number=X-5 from=Dot to=Ada`,
+      `ROLLUP sheet=${sheet} by=vic person=Ada claimed=99.99 due-total=6.00 overdue-total=0.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Dot claimed=10.35 due-total=1.00 overdue-total=0.00`,
+      `TOTALS sheet=${sheet} by=vic claimed-total=110.34 due-total=1.00 overdue-total=0.00`,
       `PERSON_HELD sheet=${sheet} by=uma name=Ben from=2026-03-28`,
       `SHEET_ARCHIVED sheet=${sheet} by=vic`
     ]);

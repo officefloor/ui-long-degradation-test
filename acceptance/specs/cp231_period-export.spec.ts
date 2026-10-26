@@ -1812,7 +1812,7 @@ test.describe("period export", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_3).getByTestId("claim-lines-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_3).getByTestId("claim-review-late")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_3).getByTestId("claim-waived")).toHaveText("no");
-    await expect(pg_wes.getByTestId("claim-row-" + c_ada_3).getByTestId("claim-proofs-receipt")).toHaveText("0");
+    await expect(pg_wes.getByTestId("claim-row-" + c_ada_3).getByTestId("claim-proofs-receipt")).toHaveText("1");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_3).getByTestId("claim-proofs-photo")).toHaveText("0");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_3).getByTestId("claim-held")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_3).getByTestId("claim-shares")).toHaveText("");
@@ -1846,7 +1846,7 @@ test.describe("period export", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_2).getByTestId("claim-waived")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_2).getByTestId("claim-proofs-receipt")).toHaveText("0");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_2).getByTestId("claim-proofs-photo")).toHaveText("0");
-    await expect(pg_wes.getByTestId("claim-row-" + c_ada_2).getByTestId("claim-held")).toHaveText("no");
+    await expect(pg_wes.getByTestId("claim-row-" + c_ada_2).getByTestId("claim-held")).toHaveText("yes");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_2).getByTestId("claim-shares")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_2).getByTestId("claim-review-assigned")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_2).getByTestId("claim-pending-late")).toHaveText("no");
@@ -2001,7 +2001,7 @@ test.describe("period export", () => {
     await expect(pg_wes.getByTestId("pool-member-C1-" + p_ada).getByTestId("pool-cut")).toHaveText("");
     await expect(pg_wes.getByTestId("pool-member-C1-" + p_ada).getByTestId("pool-cut-P1")).toHaveText("");
     await expect(pg_wes.getByTestId("pool-member-C1-" + p_ada).getByTestId("pool-cut-P2")).toHaveText("");
-    await expect(pg_wes.getByTestId("crew-row-C1").getByTestId("crew-lead")).toHaveText("");
+    await expect(pg_wes.getByTestId("crew-row-C1").getByTestId("crew-lead")).toHaveText("Ada (A)");
     await expect(pg_wes.getByTestId("crew-row-C1").getByTestId("crew-due-total")).toHaveText("2.00");
     await expect(pg_wes.getByTestId("rate-month-A-2026-01")).toHaveText("12.50");
     await expect(pg_wes.getByTestId("rate-month-A-2026-02")).toHaveText("12.50");

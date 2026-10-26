@@ -328,7 +328,8 @@ checkpoints:
     test: acceptance/specs/cp28_grade-dated.spec.ts
     request: |
       A person's grade is now dated. The person form gains a from-date (default the sheet's today), and
-      each save with a grade records that grade from that date, keeping the ones already recorded; the first
+      each save records the form's grade from that date, keeping the ones already recorded, except that a
+      save leaving the grade as the row showed it, with the from-date blank, records nothing; the first
       grade a person was given applies from the beginning of time. A claim uses the grade in force on
       the claim's date to find its rate; the list shows the grade in force on the sheet's today, and
       PERSON_EDITED carries that same grade, the one in force on the sheet's today after the save (so a
@@ -601,7 +602,7 @@ checkpoints:
     test: acceptance/specs/cp51_proofs.spec.ts
     request: |
       A claim has a proofs count, raised by one with a button on the claim (not on a SETTLED or VOID
-      claim; CLAIM_PROOF_ADDED naming the claim, ending proofs=<count>). The sheet gains a proof
+      claim, nor on one a closed period would refuse an edit of; CLAIM_PROOF_ADDED naming the claim, ending proofs=<count>). The sheet gains a proof
       threshold (settings, dated like the floor; SETTING_CHANGED key=proof-threshold value=<amount>;
       blank means none). A claim whose due is above the threshold in force on the claim's date cannot be
       settled or approved while its proofs count is 0: the action is refused with an error on the claim,
@@ -681,7 +682,8 @@ checkpoints:
       opened by the signed-in user and with a due-by fixed now from the terms in force on the date, is
       listed under the person. Both show the original's number as split-from (the new claim; the
       original shows nothing). A PENDING, deferred or settled claim, or one in a closed period, cannot
-      be split. CLAIM_SPLIT is written naming the original with its remaining amount and ending
+      be split, and a user whose role may not open a claim cannot split one (the new claim is theirs to
+      open). CLAIM_SPLIT is written naming the original with its remaining amount and ending
       into=<new number>, then CLAIM_OPENED for the new claim, then the rollup lines.
 
   - id: cp58_watch-and-notify
@@ -946,12 +948,13 @@ checkpoints:
     test: acceptance/specs/cp80_period-by-due-by.spec.ts
     request: |
       A claim now belongs to the period containing its due-by date, not its date (the due-by as fixed at
-      creation; for a claim about to be added, its date plus the terms it would get). Everything that
+      creation, which an edit or a move to another person leaves as it is; for a claim about to be added,
+      its date plus the terms it would get). Everything that
       depends on a claim's period follows: the period shown on the claim, period totals and the per-person
       period figures, per-period numbering, which claims a soft-closed period takes as late entries (by
       the due-by the claim would be fixed with), and which claims a closed period refuses (a claim whose
       due-by falls in a closed period cannot be added, edited, opened, settled or voided; a claim dated in
-      a closed period whose due-by falls outside it can).
+      a closed period whose due-by falls outside it can; a split is judged by the original claim alone).
 
   - id: cp81_remind
     type: additive
@@ -999,7 +1002,8 @@ checkpoints:
       holiday on the sheet (so a claim dated on a Friday with terms 1 is due on the Monday, and a claim
       with terms 5 is never due on a weekend or a holiday). Every due-by on the sheet is worked out this
       way, for the claims already on the sheet as well as new ones, each with the terms it was fixed with
-      and the holidays on the sheet now; everything that reads the due-by (overdue, the late charge's
+      and the holidays on the sheet as this change arrives (a holiday added later still leaves an existing
+      due-by as it is); everything that reads the due-by (overdue, the late charge's
       boundaries, the period a claim belongs to) follows.
 
   - id: cp85_grace-per-grade
@@ -1419,8 +1423,9 @@ checkpoints:
       A person with a hold in force on the sheet's today (a hold whose dates include today) gets no cut
       from any pool, and their share is spread over the other members with a cut in proportion to those
       members' shares: each member's cut is the pot times their share divided by the shares of the members
-      with a cut, added up, rounded half to even, with the remainder to the largest share as before. The
-      pool's total share and balance are unchanged by the hold.
+      with a cut, added up, rounded half to even, with the remainder to the largest share as before (when
+      no member is left with a cut, each shows 0.00). The pool's total share and balance are unchanged by
+      the hold.
 
   - id: cp121_history-follows
     type: additive
@@ -1459,7 +1464,8 @@ checkpoints:
       A retired member of a pool is now left out of the cuts and their share is spread over the other
       members in proportion to those members' shares (as a held member's is), instead of counting as 0.00:
       the pool's total share and balance count the retired member's share as given. A pool whose every
-      member is retired shows no cuts.
+      member is retired shows no cuts; a pool whose members are all held, or held and retired, shows a cut
+      of 0.00 for each.
 
   - id: cp125_unretire
     type: additive
@@ -1751,9 +1757,10 @@ checkpoints:
       then CLAIM_OPENED with the rollup lines, going to REVIEW when that applies later), and any refusal
       the open button would give (a note required, a period's cap, a flag, a permission) refuses the whole
       paste. A line naming a person, date and note that match one of their claims as they stood before the
-      paste updates that claim instead of adding one (two lines of one paste never match each other): a
-      DRAFT is edited to the line's amount (CLAIM_EDITED when it changes) and opened; a claim in any other
-      status matching the line is an error for the paste. Show how many lines went through.
+      paste updates that claim instead of adding one (two lines of one paste never match each other, and
+      void or deleted claims never match): a DRAFT is edited to the line's amount (CLAIM_EDITED when it
+      changes) and opened, the newest such DRAFT when several match; a line whose matches include no DRAFT
+      is an error for the paste. Show how many lines went through.
 
   - id: cp153_rate-versions
     type: additive
@@ -1790,7 +1797,7 @@ checkpoints:
     type: mutative
     area: calc
     algorithm: rate-version-resolution
-    mutates: [69, 118]
+    mutates: [118]
     test: acceptance/specs/cp156_forward-only-rates.spec.ts
     request: |
       A rate saved with a from-date on or after the sheet's today is forward-only: it applies only to
@@ -1834,7 +1841,7 @@ checkpoints:
   - id: cp160_frozen-carried-and-as-of-tree
     type: mutative
     area: calc
-    mutates: [111, 112, 114, 115, 117, 118, 119, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159]
+    mutates: [111, 112, 114, 115, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159]
     test: acceptance/specs/cp160_frozen-carried-and-as-of-tree.spec.ts
     request: |
       Closing or soft-closing a period now fixes every person's carried figure for it, as it fixes
@@ -2036,12 +2043,12 @@ checkpoints:
     type: mutative
     area: calc
     algorithm: terms-by-version
-    mutates: [25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 57, 58, 59, 60, 61, 62, 63, 66, 67, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 107, 108, 109, 110, 112, 113, 114, 115, 116, 118, 120, 121, 123, 124, 125, 126, 127, 128, 129, 131, 132, 133, 134, 136, 137, 138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 160, 161, 162, 163, 164, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178]
+    mutates: [25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 57, 58, 59, 60, 61, 62, 63, 66, 67, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 107, 108, 109, 110, 112, 113, 114, 115, 116, 118, 120, 121, 123, 124, 125, 126, 127, 128, 129, 131, 132, 133, 134, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 160, 161, 162, 163, 164, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178]
     test: acceptance/specs/cp180_terms-by-version.spec.ts
     request: |
       The terms that fix a claim's due-by are now the terms in force on the day the claim was created
-      (the sheet's today then), not on the claim's date: the person's own terms, their grade's and the
-      sheet's are each looked up on that day. Every due-by on the sheet is worked out this way.
+      (the sheet's today then), not on the claim's date: the person's own terms, the terms of the grade
+      they had that day and the sheet's are each looked up on that day. Every due-by on the sheet is worked out this way.
 
   - id: cp181_sheet-notes
     type: additive
@@ -2265,7 +2272,8 @@ checkpoints:
       A plan can be paused and resumed (buttons on the plan; PLAN_PAUSED and PLAN_RESUMED
       name=<person> start=<plan start>; pausing a paused plan or resuming a running one is refused).
       A plan date on or after the day it was paused and before the day it was resumed is skipped, not
-      postponed. Show paused yes/no on the plan.
+      postponed: generate makes nothing for it and the plan's next dates leave it out (a plan paused and
+      not resumed shows no next dates). Show paused yes/no on the plan.
 
   - id: cp204_trim-at-consolidation
     type: mutative
@@ -2413,8 +2421,9 @@ checkpoints:
       with=<person> share=<share>; the claim's own person, a person already holding a share, or shares
       totalling more than 100.00 are refused; a SETTLED, VOID or DELETED claim cannot be shared). Each
       holder's due-total includes their part: the claim's due times their share divided by 100, rounded
-      half to even; the claim's own person's due-total counts the claim's due less the holders' parts.
-      Show the holders on the claim as <name> <share>, comma and space separated.
+      half to even; the claim's own person's due-total counts the claim's due less the holders' parts,
+      and each person's settled-total and open-total count the same part. Show the holders on the claim as
+      <name> <share>, comma and space separated.
 
   - id: cp218_review-assignment
     type: additive
@@ -2467,8 +2476,8 @@ checkpoints:
     test: acceptance/specs/cp223_grade-retire.spec.ts
     request: |
       A grade can be retired (a select and a button; GRADE_RETIRED grade=<grade>; a retired grade is
-      refused). People on a retired grade keep it, but it cannot be chosen for a new person or in an
-      edit, by the form, the quick-add bar (the default grade falling back to A) or an import.
+      refused). People on a retired grade keep it (an edit leaving it as it was, with no from-date, is
+      not a choice of it), but it cannot be chosen for a new person or in an edit, by the form, the quick-add bar (the default grade falling back to A) or an import.
 
   - id: cp224_cap-includes-cuts
     type: mutative

@@ -1486,7 +1486,7 @@ test.describe("approvers", () => {
     await expect(pg_vic.getByTestId("pool-member-C1-" + p_cam).getByTestId("pool-cut")).toHaveText("");
     await expect(pg_vic.getByTestId("pool-member-C1-" + p_cam).getByTestId("pool-cut-P1")).toHaveText("");
     await expect(pg_vic.getByTestId("pool-member-C1-" + p_cam).getByTestId("pool-cut-P2")).toHaveText("");
-    await expect(pg_vic.getByTestId("crew-row-C1").getByTestId("crew-lead")).toHaveText("");
+    await expect(pg_vic.getByTestId("crew-row-C1").getByTestId("crew-lead")).toHaveText("Ada (A)");
     await expect(pg_vic.getByTestId("crew-row-C1").getByTestId("crew-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("rate-month-A-2026-01")).toHaveText("20.00");
     await expect(pg_vic.getByTestId("rate-month-A-2026-02")).toHaveText("20.00");

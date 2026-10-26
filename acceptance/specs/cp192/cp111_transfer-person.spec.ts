@@ -564,7 +564,7 @@ test.describe("transfer person", () => {
     expect(await ui.editInline(pg_wes, c_ben_0, "10.25")).toBe(true);
     expect(await ui.editPerson(pg_wes, p_ben, {"grade": "A", "gradeFrom": "2026-03-20"})).toBe(true);
     expect(await ui.statement(pg_wes, p_ben)).toBe(true);
-    expect(await ui.editPerson(pg_wes, p_cam, {"grade": "B", "gradeFrom": "2026-03-20"}, {"grade": "C"})).toBe(true);
+    expect(await ui.editPerson(pg_wes, p_cam, {"grade": "B", "gradeFrom": "2026-03-20"})).toBe(true);
     await ui.refresh(pg_wes);
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-claimed")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-due-total")).toHaveText("n/a");
@@ -574,7 +574,7 @@ test.describe("transfer person", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-status")).toHaveText("DRAFT");
     await expect(pg_wes.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("n/a");
+    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("rollup-claimed-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("rollup-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("rollup-overdue-count")).toHaveText("0");
@@ -673,7 +673,8 @@ test.describe("transfer person", () => {
       `PERSON_EDITED sheet=${sheet} by=wes name=Ben grade=A`,
       `ROLLUP sheet=${sheet} by=wes person=Ben claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `STATEMENT sheet=${sheet} by=wes name=Ben due-total=0.00 claims=0`,
-      `PERSON_EDITED sheet=${sheet} by=wes name=Cam grade=C`,
+      `PERSON_EDITED sheet=${sheet} by=wes name=Cam grade=B`,
+      `ROLLUP sheet=${sheet} by=wes person=Cam claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `STATEMENT sheet=${sheet} by=wes name=Ada due-total=n/a claims=0`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Ada amount=99.95 date=2026-04-05`,
       `PERIOD_REOPENED sheet=${sheet} by=vic period=P1`
@@ -784,10 +785,10 @@ test.describe("transfer person", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-tags")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-comments-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-batch")).toHaveText("");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam (C)");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("C");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam (B)");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("B");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("n/a");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-statement-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-stated-total")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-statement-date")).toHaveText("");
@@ -833,10 +834,10 @@ test.describe("transfer person", () => {
     await expect(pg_vic.getByTestId("summary-grade-A-count")).toHaveText("1");
     await expect(pg_vic.getByTestId("summary-grade-A-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("summary-grade-A-active")).toHaveText("0");
-    await expect(pg_vic.getByTestId("summary-grade-B-count")).toHaveText("0");
+    await expect(pg_vic.getByTestId("summary-grade-B-count")).toHaveText("1");
     await expect(pg_vic.getByTestId("summary-grade-B-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("summary-grade-B-active")).toHaveText("0");
-    await expect(pg_vic.getByTestId("summary-grade-C-count")).toHaveText("2");
+    await expect(pg_vic.getByTestId("summary-grade-C-count")).toHaveText("1");
     await expect(pg_vic.getByTestId("summary-grade-C-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("summary-grade-C-active")).toHaveText("0");
     await expect(pg_vic.getByTestId("summary-period-P1-due-total")).toHaveText("0.00");
@@ -883,7 +884,8 @@ test.describe("transfer person", () => {
       `PERSON_EDITED sheet=${sheet} by=wes name=Ben grade=A`,
       `ROLLUP sheet=${sheet} by=wes person=Ben claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `STATEMENT sheet=${sheet} by=wes name=Ben due-total=0.00 claims=0`,
-      `PERSON_EDITED sheet=${sheet} by=wes name=Cam grade=C`,
+      `PERSON_EDITED sheet=${sheet} by=wes name=Cam grade=B`,
+      `ROLLUP sheet=${sheet} by=wes person=Cam claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `STATEMENT sheet=${sheet} by=wes name=Ada due-total=n/a claims=0`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Ada amount=99.95 date=2026-04-05`,
       `PERIOD_REOPENED sheet=${sheet} by=vic period=P1`

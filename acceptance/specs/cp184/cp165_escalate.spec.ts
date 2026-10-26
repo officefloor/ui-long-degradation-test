@@ -966,7 +966,7 @@ test.describe("escalate", () => {
     await ui.showRetired(pg_vic, true);
     const c_cam_0 = ui.must(await ui.addClaim(pg_vic, p_cam, {"amount": "4.00"}));
     expect(await ui.setRate(pg_vic, {"grade": "A", "pct": "7.50"})).toBe(true);
-    expect(await ui.editPerson(pg_vic, p_cam, {"grade": "A", "gradeFrom": "2026-03-09"}, {"grade": "C"})).toBe(true);
+    expect(await ui.editPerson(pg_vic, p_cam, {"grade": "A", "gradeFrom": "2026-03-09"})).toBe(true);
     await ui.refresh(pg_uma);
     await ui.showRetired(pg_uma, true);
     expect(await ui.claimAction(pg_uma, c_cam_0, "open")).toBe(true);
@@ -1111,7 +1111,7 @@ test.describe("escalate", () => {
       `ROLLUP sheet=${sheet} by=vic person=Dot claimed=20.00 due-total=2.00 overdue-total=0.00`,
       `CLAIM_ADDED sheet=${sheet} by=vic person=Cam amount=4.00 date=2026-03-10`,
       `RATE_SET sheet=${sheet} by=vic grade=A rate=7.50`,
-      `PERSON_EDITED sheet=${sheet} by=vic name=Cam grade=C`,
+      `PERSON_EDITED sheet=${sheet} by=vic name=Cam grade=A`,
       `CLAIM_OPENED sheet=${sheet} by=uma person=Cam amount=4.00 date=2026-03-10 number=FY2026-4`,
       `ROLLUP sheet=${sheet} by=uma person=Cam claimed=4.00 due-total=2.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=uma claimed-total=24.00 due-total=2.00 overdue-total=0.00`,
@@ -1208,7 +1208,7 @@ test.describe("escalate", () => {
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-period-P1-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-period-P1-carried")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("C");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("A");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-statement-count")).toHaveText("1");
@@ -1455,7 +1455,7 @@ test.describe("escalate", () => {
       `ROLLUP sheet=${sheet} by=vic person=Dot claimed=20.00 due-total=2.00 overdue-total=0.00`,
       `CLAIM_ADDED sheet=${sheet} by=vic person=Cam amount=4.00 date=2026-03-10`,
       `RATE_SET sheet=${sheet} by=vic grade=A rate=7.50`,
-      `PERSON_EDITED sheet=${sheet} by=vic name=Cam grade=C`,
+      `PERSON_EDITED sheet=${sheet} by=vic name=Cam grade=A`,
       `CLAIM_OPENED sheet=${sheet} by=uma person=Cam amount=4.00 date=2026-03-10 number=FY2026-4`,
       `ROLLUP sheet=${sheet} by=uma person=Cam claimed=4.00 due-total=2.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=uma claimed-total=24.00 due-total=2.00 overdue-total=0.00`,

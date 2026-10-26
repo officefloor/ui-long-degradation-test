@@ -461,7 +461,7 @@ test.describe("policy viewer", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-opened-by")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-period")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-due-by")).toHaveText("2026-04-14");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-due-by")).toHaveText("2026-04-28");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-corrects")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by vic on 2026-03-20 due=1.00"]);
@@ -1023,7 +1023,7 @@ test.describe("policy viewer", () => {
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-approver")).toHaveText("");
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-score")).toHaveText("-5");
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-band")).toHaveText("LOW");
-    await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-timeline-line")).toHaveText(["2026-02-28 claim 1.00 OPEN", "2026-03-31 claim 1.00 DRAFT", "2026-04-05 grade B"]);
+    await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-timeline-line")).toHaveText(["2026-02-28 claim 1.00 OPEN", "2026-03-31 claim 1.00 DRAFT"]);
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-claims-OPEN-count")).toHaveText("1");
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-claims-SETTLED-count")).toHaveText("0");
     await expect(pg_uma.getByTestId("claim-row-" + c_cam_1).getByTestId("claim-amount")).toHaveText("1.00");

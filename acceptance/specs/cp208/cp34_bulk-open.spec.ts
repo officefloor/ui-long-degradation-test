@@ -343,7 +343,7 @@ test.describe("bulk open", () => {
     await expect(pg_uma.getByTestId("rollup-overdue-total")).toHaveText("1.00");
     expect(await ui.statement(pg_uma, p_ben)).toBe(true);
     expect(await ui.periodAction(pg_uma, "P1", "close")).toBe(true);
-    expect(await ui.editPerson(pg_uma, p_cam, {"grade": "C", "gradeFrom": "2026-02-10"}, {"grade": "B"})).toBe(true);
+    expect(await ui.editPerson(pg_uma, p_cam, {"grade": "C", "gradeFrom": "2026-02-10"})).toBe(true);
     expect(await ui.setRate(pg_uma, {"grade": "C", "pct": "5.00"})).toBe(true);
     expect(await ui.statement(pg_uma, p_ben)).toBe(true);
     const c_cam_0 = ui.must(await ui.addClaim(pg_uma, p_cam, {"amount": "20.00", "date": "2026-03-05"}));
@@ -381,7 +381,7 @@ test.describe("bulk open", () => {
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-hold")).toHaveText("no");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-overdue-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-overdue-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-patrons")).toHaveText("Cam (B) 100.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-patrons")).toHaveText("Cam (C) 100.00");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-backing")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_1).getByTestId("claim-amount")).toHaveText("0.04");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_1).getByTestId("claim-date")).toHaveText("2026-02-10");
@@ -467,8 +467,10 @@ test.describe("bulk open", () => {
       `TOTALS sheet=${sheet} by=uma claimed-total=0.04 due-total=1.00`,
       `STATEMENT sheet=${sheet} by=uma name=Ben due-total=1.00 claims=1`,
       `PERIOD_CLOSED sheet=${sheet} by=uma period=P1 total=0.00`,
-      `PERSON_EDITED sheet=${sheet} by=uma name=Cam grade=B`,
+      `PERSON_EDITED sheet=${sheet} by=uma name=Cam grade=C`,
+      `ROLLUP sheet=${sheet} by=uma person=Cam claimed=0.00 due-total=n/a`,
       `RATE_SET sheet=${sheet} by=uma grade=C rate=5.00`,
+      `ROLLUP sheet=${sheet} by=uma person=Cam claimed=0.00 due-total=0.00`,
       `STATEMENT sheet=${sheet} by=uma name=Ben due-total=1.00 claims=1`,
       `CLAIM_ADDED sheet=${sheet} by=uma person=Cam amount=20.00 date=2026-03-05`,
       `RATE_SET sheet=${sheet} by=uma grade=B rate=7.50`,

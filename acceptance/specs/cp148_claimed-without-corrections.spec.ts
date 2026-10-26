@@ -645,7 +645,7 @@ test.describe("claimed without corrections", () => {
     expect(await ui.claimAction(pg_vic, c_cam_0, "open")).toBe(false);
     await ui.setToday(pg_vic, "2026-06-10");
     expect(await ui.statement(pg_vic, p_cam)).toBe(true);
-    expect(await ui.addProof(pg_vic, c_cam_0)).toBe(true);
+    expect(await ui.addProof(pg_vic, c_cam_0)).toBe(false);
     expect(await ui.editPerson(pg_vic, p_cam, {"terms": "3"})).toBe(true);
     await ui.refresh(pg_vic);
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
@@ -766,7 +766,7 @@ test.describe("claimed without corrections", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by vic on 2026-04-05 due=1.00"]);
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-deferred")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-deferred-until")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-proofs")).toHaveText("1");
+    await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-proofs")).toHaveText("0");
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-split-from")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-late-entry")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-reminded")).toHaveText("");
@@ -869,7 +869,6 @@ test.describe("claimed without corrections", () => {
       `RATE_SET sheet=${sheet} by=vic grade=C rate=7.50 from=2026-03-01`,
       `SNAPSHOT sheet=${sheet} by=vic name=Cam due-total=0.00`,
       `STATEMENT sheet=${sheet} by=vic name=Cam due-total=0.00 claims=0`,
-      `CLAIM_PROOF_ADDED sheet=${sheet} by=vic person=Cam amount=10.35 date=2026-03-05 proofs=1`,
       `PERSON_EDITED sheet=${sheet} by=vic name=Cam grade=A terms=3`,
       `RATE_SET sheet=${sheet} by=uma grade=B rate=5.00`,
       `DELEGATED sheet=${sheet} by=vic user=uma from=2026-02-25 to=2026-03-01`,

@@ -224,7 +224,7 @@ test.describe("four eyes editor", () => {
     await expect(pg_wes.getByTestId("header-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("header-overdue-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_wes.getByTestId("period-row-P2").getByTestId("period-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("period-row-P2").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_wes.getByTestId("rate-current-A")).toHaveText("n/a");

@@ -373,11 +373,15 @@ test.describe("default grade", () => {
     await expect(pg_uma.getByTestId("month-2026-04-due-total")).toHaveText("0.50");
     await expect(pg_uma.getByTestId("pool-row-C1").getByTestId("pool-total-share")).toHaveText("100.00");
     await expect(pg_uma.getByTestId("pool-row-C1").getByTestId("pool-balanced")).toHaveText("yes");
-    await expect(pg_uma.getByTestId("pool-member-C1-" + p_ada).getByTestId("pool-share")).toHaveText("100.00");
+    await expect(pg_uma.getByTestId("pool-member-C1-" + p_cam).getByTestId("pool-share")).toHaveText("50.00");
+    await expect(pg_uma.getByTestId("pool-member-C1-" + p_cam).getByTestId("pool-cut")).toHaveText("");
+    await expect(pg_uma.getByTestId("pool-member-C1-" + p_cam).getByTestId("pool-cut-P1")).toHaveText("");
+    await expect(pg_uma.getByTestId("pool-member-C1-" + p_cam).getByTestId("pool-cut-P2")).toHaveText("");
+    await expect(pg_uma.getByTestId("pool-member-C1-" + p_ada).getByTestId("pool-share")).toHaveText("50.00");
     await expect(pg_uma.getByTestId("pool-member-C1-" + p_ada).getByTestId("pool-cut")).toHaveText("");
     await expect(pg_uma.getByTestId("pool-member-C1-" + p_ada).getByTestId("pool-cut-P1")).toHaveText("");
     await expect(pg_uma.getByTestId("pool-member-C1-" + p_ada).getByTestId("pool-cut-P2")).toHaveText("");
-    await expect(pg_uma.getByTestId("crew-row-C1").getByTestId("crew-lead")).toHaveText("");
+    await expect(pg_uma.getByTestId("crew-row-C1").getByTestId("crew-lead")).toHaveText("Cam");
     await expect(pg_uma.getByTestId("crew-row-C1").getByTestId("crew-due-total")).toHaveText("0.50");
     await expect(pg_uma.getByTestId("rate-month-A-2026-01")).toHaveText("10.00");
     await expect(pg_uma.getByTestId("rate-month-A-2026-02")).toHaveText("10.00");

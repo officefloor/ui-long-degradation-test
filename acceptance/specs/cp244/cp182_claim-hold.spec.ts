@@ -337,8 +337,8 @@ test.describe("claim hold", () => {
     await expect(pg_uma.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs-receipt")).toHaveText("0");
     await expect(pg_uma.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs-photo")).toHaveText("0");
     await expect(pg_uma.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-held")).toHaveText("yes");
-    await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam (B)");
-    await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("B");
+    await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam (C)");
+    await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("C");
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-statement-count")).toHaveText("0");
@@ -408,10 +408,10 @@ test.describe("claim hold", () => {
     await expect(pg_uma.getByTestId("summary-grade-A-count")).toHaveText("0");
     await expect(pg_uma.getByTestId("summary-grade-A-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("summary-grade-A-active")).toHaveText("0");
-    await expect(pg_uma.getByTestId("summary-grade-B-count")).toHaveText("2");
+    await expect(pg_uma.getByTestId("summary-grade-B-count")).toHaveText("1");
     await expect(pg_uma.getByTestId("summary-grade-B-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("summary-grade-B-active")).toHaveText("0");
-    await expect(pg_uma.getByTestId("summary-grade-C-count")).toHaveText("1");
+    await expect(pg_uma.getByTestId("summary-grade-C-count")).toHaveText("2");
     await expect(pg_uma.getByTestId("summary-grade-C-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("summary-grade-C-active")).toHaveText("0");
     await expect(pg_uma.getByTestId("summary-period-P1-due-total")).toHaveText("0.00");
@@ -519,7 +519,7 @@ test.describe("claim hold", () => {
       `ALERT sheet=${sheet} by=uma name=Ada due-total=4.00`,
       `PERSON_EDITED sheet=${sheet} by=uma name=Ada grade=C`,
       `ROLLUP sheet=${sheet} by=uma person=Ada claimed=20.00 due-total=2.50 overdue-total=0.00`,
-      `PERSON_EDITED sheet=${sheet} by=uma name=Cam grade=B`,
+      `PERSON_EDITED sheet=${sheet} by=uma name=Cam grade=C`,
       `CLAIM_HELD sheet=${sheet} by=uma person=Ada amount=20.00 date=2026-03-20`,
       `PERSON_ALIAS_ADDED sheet=${sheet} by=uma name=Ada alias=Bee`,
       `CLAIM_VOIDED sheet=${sheet} by=uma person=Ada amount=20.00 date=2026-03-20`,
@@ -642,8 +642,8 @@ test.describe("claim hold", () => {
     await expect(pg_uma.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs-receipt")).toHaveText("0");
     await expect(pg_uma.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs-photo")).toHaveText("0");
     await expect(pg_uma.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-held")).toHaveText("yes");
-    await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam (B)");
-    await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("B");
+    await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam (C)");
+    await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("C");
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-statement-count")).toHaveText("0");
@@ -713,10 +713,10 @@ test.describe("claim hold", () => {
     await expect(pg_uma.getByTestId("summary-grade-A-count")).toHaveText("0");
     await expect(pg_uma.getByTestId("summary-grade-A-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("summary-grade-A-active")).toHaveText("0");
-    await expect(pg_uma.getByTestId("summary-grade-B-count")).toHaveText("2");
+    await expect(pg_uma.getByTestId("summary-grade-B-count")).toHaveText("1");
     await expect(pg_uma.getByTestId("summary-grade-B-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("summary-grade-B-active")).toHaveText("0");
-    await expect(pg_uma.getByTestId("summary-grade-C-count")).toHaveText("1");
+    await expect(pg_uma.getByTestId("summary-grade-C-count")).toHaveText("2");
     await expect(pg_uma.getByTestId("summary-grade-C-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("summary-grade-C-active")).toHaveText("0");
     await expect(pg_uma.getByTestId("summary-period-P1-due-total")).toHaveText("0.00");
@@ -824,7 +824,7 @@ test.describe("claim hold", () => {
       `ALERT sheet=${sheet} by=uma name=Ada due-total=4.00`,
       `PERSON_EDITED sheet=${sheet} by=uma name=Ada grade=C`,
       `ROLLUP sheet=${sheet} by=uma person=Ada claimed=20.00 due-total=2.50 overdue-total=0.00`,
-      `PERSON_EDITED sheet=${sheet} by=uma name=Cam grade=B`,
+      `PERSON_EDITED sheet=${sheet} by=uma name=Cam grade=C`,
       `CLAIM_HELD sheet=${sheet} by=uma person=Ada amount=20.00 date=2026-03-20`,
       `PERSON_ALIAS_ADDED sheet=${sheet} by=uma name=Ada alias=Bee`,
       `CLAIM_VOIDED sheet=${sheet} by=uma person=Ada amount=20.00 date=2026-03-20`,

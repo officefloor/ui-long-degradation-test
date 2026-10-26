@@ -612,7 +612,6 @@ test.describe("person tags", () => {
     const pg_vic = await ui.userPage(browser, "vic", sheet);
     expect(await ui.claimEditOpen(pg_vic, c_ben_0)).toBe(false);
     await ui.refresh(pg_uma);
-    expect(await ui.claimEditSave(pg_uma, c_ben_0, {"amount": "99.95"})).toBe(false);
     expect(await ui.claimAction(pg_uma, c_ben_1, "open")).toBe(true);
     await ui.setToday(pg_uma, "2026-03-22");
     await ui.refresh(pg_vic);
@@ -622,7 +621,6 @@ test.describe("person tags", () => {
     const pg_wes = await ui.userPage(browser, "wes", sheet);
     expect(await ui.claimEditOpen(pg_wes, c_ben_0)).toBe(false);
     await ui.refresh(pg_vic);
-    await ui.claimEditCancel(pg_vic, c_ben_0);
     expect(await ui.statement(pg_vic, p_ben)).toBe(false);
     await ui.refresh(pg_vic);
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-claimed")).toHaveText("4.40");
@@ -794,7 +792,7 @@ test.describe("person tags", () => {
     await expect(pg_wes.getByTestId("my-due-total")).toHaveText("");
     await expect(pg_wes.getByTestId("my-overdue-total")).toHaveText("");
     await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_wes.getByTestId("rate-current-A")).toHaveText("20.00");
     await expect(pg_wes.getByTestId("rate-current-B")).toHaveText("33.33");
     await expect(pg_wes.getByTestId("rate-current-C")).toHaveText("33.33");

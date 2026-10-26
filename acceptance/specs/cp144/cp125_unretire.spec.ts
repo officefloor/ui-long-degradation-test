@@ -878,9 +878,9 @@ test.describe("unretire", () => {
     await expect(pg_vic.getByTestId("header-due-total")).toHaveText("2.00");
     await expect(pg_vic.getByTestId("header-overdue-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_vic.getByTestId("period-row-P2").getByTestId("period-due-total")).toHaveText("4.00");
-    await expect(pg_vic.getByTestId("period-row-P2").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_vic.getByTestId("period-row-P2").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_vic.getByTestId("rate-current-A")).toHaveText("20.00");
     await expect(pg_vic.getByTestId("rate-current-B")).toHaveText("5.00");
     await expect(pg_vic.getByTestId("rate-current-C")).toHaveText("n/a");

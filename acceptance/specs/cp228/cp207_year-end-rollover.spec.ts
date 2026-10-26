@@ -1364,11 +1364,11 @@ test.describe("year end rollover", () => {
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-origin")).toHaveText("");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-retirement-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-tags")).toHaveText("");
-    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-snapshot-line")).toHaveText(["2026-03-10 1.00"]);
+    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-snapshot-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-statement-line-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-flag-shown")).toHaveText("");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-approver")).toHaveText("");
-    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-period-P1-due-total")).toHaveText("13.49");
+    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-period-P1-due-total")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-period-P1-carried")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_2).getByTestId("claim-amount")).toHaveText("4.00");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_2).getByTestId("claim-date")).toHaveText("2026-03-10");
@@ -1480,8 +1480,8 @@ test.describe("year end rollover", () => {
     await expect(pg_wes.getByTestId("my-due-total")).toHaveText("");
     await expect(pg_wes.getByTestId("my-overdue-total")).toHaveText("");
     await expect(pg_wes.getByTestId("my-crew-due-total")).toHaveText("");
-    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("13.49");
-    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("1.00");
+    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-fy")).toHaveText("FY2025");
     await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-cap")).toHaveText("");
     await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-locked")).toHaveText("no");
@@ -1497,7 +1497,7 @@ test.describe("year end rollover", () => {
     await expect(pg_wes.getByTestId("summary-grade-C-count")).toHaveText("1");
     await expect(pg_wes.getByTestId("summary-grade-C-due-total")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("summary-grade-C-active")).toHaveText("0");
-    await expect(pg_wes.getByTestId("summary-period-P1-due-total")).toHaveText("13.49");
+    await expect(pg_wes.getByTestId("summary-period-P1-due-total")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("summary-period-P1-change")).toHaveText("");
     await expect(pg_wes.getByTestId("summary-status-DRAFT-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("summary-status-OPEN-count")).toHaveText("1");
@@ -1507,7 +1507,7 @@ test.describe("year end rollover", () => {
     await expect(pg_wes.getByTestId("summary-status-REVIEW-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("summary-void-late-count")).toHaveText("1");
     await expect(pg_wes.getByTestId("summary-review-late-count")).toHaveText("0");
-    await expect(pg_wes.getByTestId("classic-period-P1-due-total")).toHaveText("13.49");
+    await expect(pg_wes.getByTestId("classic-period-P1-due-total")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("classic-due-total")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("month-2026-03-due-total")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("rate-month-A-2026-01")).toHaveText("33.33");

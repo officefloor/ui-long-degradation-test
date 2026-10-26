@@ -372,8 +372,8 @@ test.describe("claim lines", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-number")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-opened-by")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-stated")).toHaveText("no");
-    await expect(pg_wes.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-period")).toHaveText("2026-04");
-    await expect(pg_wes.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-due-by")).toHaveText("2026-04-02");
+    await expect(pg_wes.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-period")).toHaveText("2026-03");
+    await expect(pg_wes.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-due-by")).toHaveText("2026-03-19");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-corrects")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-log-line")).toHaveText(["DRAFT by uma on 2026-03-20 due=6.67"]);
@@ -682,7 +682,7 @@ test.describe("claim lines", () => {
     await ui.refresh(pg_uma);
     expect(await ui.claimAction(pg_uma, c_cam_0, "settle")).toBe(true);
     expect(await ui.editInline(pg_uma, c_dot_0, "0.04")).toBe(false);
-    expect(await ui.addProof(pg_uma, c_dot_0)).toBe(true);
+    expect(await ui.addProof(pg_uma, c_dot_0)).toBe(false);
     expect(await ui.addClaim(pg_uma, p_cam, {"amount": "10.25", "date": "2026-03-09"})).toBeNull();
     expect(await ui.importPeople(pg_uma, "Eve,A\nFay,A,3,fay@x")).toMatchObject({"added": 2, "updated": 0});
     const p_eve = await ui.personId(pg_uma, "Eve");
@@ -818,7 +818,6 @@ test.describe("claim lines", () => {
       `NOTIFY sheet=${sheet} by=uma user=wes person=Cam number=FY2026-1`,
       `ROLLUP sheet=${sheet} by=uma person=Cam claimed=0.04 due-total=1.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=uma claimed-total=0.04 due-total=1.00 overdue-total=0.00`,
-      `CLAIM_PROOF_ADDED sheet=${sheet} by=uma person=Dot amount=25.00 date=2026-03-01 proofs=1`,
       `PERSON_ADDED sheet=${sheet} by=uma name=Eve grade=A`,
       `ROLLUP sheet=${sheet} by=uma person=Eve claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=uma claimed-total=0.04 due-total=0.00 overdue-total=0.00`,
@@ -999,7 +998,7 @@ test.describe("claim lines", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by wes on 2026-04-05 due=5.00"]);
     await expect(pg_wes.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-deferred")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-deferred-until")).toHaveText("");
-    await expect(pg_wes.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-proofs")).toHaveText("1");
+    await expect(pg_wes.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-proofs")).toHaveText("0");
     await expect(pg_wes.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-split-from")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-late-entry")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-reminded")).toHaveText("");
@@ -1110,7 +1109,6 @@ test.describe("claim lines", () => {
       `NOTIFY sheet=${sheet} by=uma user=wes person=Cam number=FY2026-1`,
       `ROLLUP sheet=${sheet} by=uma person=Cam claimed=0.04 due-total=1.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=uma claimed-total=0.04 due-total=1.00 overdue-total=0.00`,
-      `CLAIM_PROOF_ADDED sheet=${sheet} by=uma person=Dot amount=25.00 date=2026-03-01 proofs=1`,
       `PERSON_ADDED sheet=${sheet} by=uma name=Eve grade=A`,
       `ROLLUP sheet=${sheet} by=uma person=Eve claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `TOTALS sheet=${sheet} by=uma claimed-total=0.04 due-total=0.00 overdue-total=0.00`,

@@ -811,8 +811,6 @@ test.describe("correction limit", () => {
     await ui.refresh(pg_vic);
     expect(await ui.claimEditOpen(pg_vic, c_ben_0)).toBe(false);
     await ui.refresh(pg_wes);
-    expect(await ui.claimEditSave(pg_wes, c_ben_0, {"amount": "99.95"})).toBe(false);
-    await ui.refresh(pg_wes);
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("claim-row-" + c_ben_1).getByTestId("claim-due")).toHaveText("1.00");
@@ -852,7 +850,6 @@ test.describe("correction limit", () => {
     await ui.refresh(pg_vic);
     expect(await ui.claimEditOpen(pg_vic, c_ben_0)).toBe(false);
     await ui.refresh(pg_wes);
-    await ui.claimEditCancel(pg_wes, c_ben_0);
     expect(await ui.bulkGrade(pg_wes, [p_eve, p_ben], {"grade": "B"})).toBe(2);
     expect(await ui.bulkRetire(pg_wes, [p_eve, p_ben], "2026-03-15")).toBe(2);
     await ui.showRetired(pg_wes, true);

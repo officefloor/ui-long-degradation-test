@@ -151,7 +151,6 @@ test.describe("entry date", () => {
     const pg_wes = await ui.userPage(browser, "wes", sheet);
     expect(await ui.claimEditOpen(pg_wes, c_ben_0)).toBe(true);
     await ui.refresh(pg_vic);
-    await ui.claimEditCancel(pg_vic, c_ben_0);
     expect(await ui.bulkGrade(pg_vic, [p_ben, p_cam], {"grade": "C"})).toBe(0);
     expect(await ui.setRate(pg_vic, {"grade": "C", "pct": "20.00"})).toBe(false);
     await ui.refresh(pg_vic);
@@ -445,7 +444,7 @@ test.describe("entry date", () => {
     await expect(pg_wes.getByTestId("header-overdue-total")).toHaveText("0.00");
     expect(await ui.generatePeriods(pg_wes, "2026-01-15", "2026-02-20")).toBe(2);
     const c_ada_0 = ui.must(await ui.addClaim(pg_wes, p_ada, {"amount": "0.04", "note": "n"}));
-    expect(await ui.editPerson(pg_wes, p_ada, {"grade": "C", "gradeFrom": "2026-03-15"}, {"grade": "B"})).toBe(true);
+    expect(await ui.editPerson(pg_wes, p_ada, {"grade": "C", "gradeFrom": "2026-03-15"})).toBe(true);
     expect(await ui.claimAction(pg_wes, c_ada_0, "open")).toBe(true);
     expect(await ui.addProof(pg_wes, c_ben_1)).toBe(true);
     await ui.refresh(pg_wes);
@@ -570,9 +569,9 @@ test.describe("entry date", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-split-from")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-late-entry")).toHaveText("no");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-name")).toHaveText("Ada");
-    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-grade")).toHaveText("B");
+    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-grade")).toHaveText("C");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-claimed")).toHaveText("0.04");
-    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-due-total")).toHaveText("1.00");
+    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-due-total")).toHaveText("n/a");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-statement-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-stated-total")).toHaveText("");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-statement-date")).toHaveText("");
@@ -587,7 +586,7 @@ test.describe("entry date", () => {
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-watched")).toHaveText("no");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-terms")).toHaveText("");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-active")).toHaveText("yes");
-    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-aged-0-30")).toHaveText("1.00");
+    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-aged-0-30")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-aged-31-60")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-aged-61")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-period-2026-01-due-total")).toHaveText("0.00");
@@ -595,7 +594,7 @@ test.describe("entry date", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-amount")).toHaveText("0.04");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-date")).toHaveText("2026-04-14");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-note")).toHaveText("n");
-    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-due")).toHaveText("1.00");
+    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-due")).toHaveText("n/a");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-status")).toHaveText("OPEN");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-number")).toHaveText("X-4");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-opened-by")).toHaveText("wes");
@@ -604,14 +603,14 @@ test.describe("entry date", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-due-by")).toHaveText("2026-04-28");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-corrects")).toHaveText("");
-    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by wes on 2026-04-14 due=1.00", "OPEN by wes on 2026-04-14 due=1.00"]);
+    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by wes on 2026-04-14 due=1.00", "OPEN by wes on 2026-04-14 due=n/a"]);
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-deferred")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-deferred-until")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs")).toHaveText("0");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-split-from")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-late-entry")).toHaveText("no");
     await expect(pg_wes.getByTestId("rollup-claimed-total")).toHaveText("13.62");
-    await expect(pg_wes.getByTestId("rollup-due-total")).toHaveText("3.00");
+    await expect(pg_wes.getByTestId("rollup-due-total")).toHaveText("2.00");
     await expect(pg_wes.getByTestId("rollup-overdue-count")).toHaveText("1");
     await expect(pg_wes.getByTestId("rollup-overdue-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("header-people-count")).toHaveText("3");
@@ -620,7 +619,7 @@ test.describe("entry date", () => {
     await expect(pg_wes.getByTestId("header-claims-PENDING-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("header-claims-SETTLED-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("header-claims-VOID-count")).toHaveText("0");
-    await expect(pg_wes.getByTestId("header-due-total")).toHaveText("3.00");
+    await expect(pg_wes.getByTestId("header-due-total")).toHaveText("2.00");
     await expect(pg_wes.getByTestId("header-overdue-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("period-row-2026-01").getByTestId("period-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("period-row-2026-01").getByTestId("period-closed")).toHaveText("no");
@@ -632,12 +631,12 @@ test.describe("entry date", () => {
     await expect(pg_wes.getByTestId("summary-grade-A-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("summary-grade-A-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("summary-grade-A-active")).toHaveText("0");
-    await expect(pg_wes.getByTestId("summary-grade-B-count")).toHaveText("2");
-    await expect(pg_wes.getByTestId("summary-grade-B-due-total")).toHaveText("3.00");
-    await expect(pg_wes.getByTestId("summary-grade-B-active")).toHaveText("2");
-    await expect(pg_wes.getByTestId("summary-grade-C-count")).toHaveText("1");
+    await expect(pg_wes.getByTestId("summary-grade-B-count")).toHaveText("1");
+    await expect(pg_wes.getByTestId("summary-grade-B-due-total")).toHaveText("2.00");
+    await expect(pg_wes.getByTestId("summary-grade-B-active")).toHaveText("1");
+    await expect(pg_wes.getByTestId("summary-grade-C-count")).toHaveText("2");
     await expect(pg_wes.getByTestId("summary-grade-C-due-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("summary-grade-C-active")).toHaveText("0");
+    await expect(pg_wes.getByTestId("summary-grade-C-active")).toHaveText("1");
     await expect(pg_wes.getByTestId("summary-period-2026-01-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("summary-period-2026-02-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("summary-status-DRAFT-count")).toHaveText("1");
@@ -689,10 +688,11 @@ test.describe("entry date", () => {
       `PERIOD_ADDED sheet=${sheet} by=wes period=2026-01 from=2026-01-01 to=2026-01-31`,
       `PERIOD_ADDED sheet=${sheet} by=wes period=2026-02 from=2026-02-01 to=2026-02-28`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Ada amount=0.04 date=2026-04-14`,
-      `PERSON_EDITED sheet=${sheet} by=wes name=Ada grade=B`,
+      `PERSON_EDITED sheet=${sheet} by=wes name=Ada grade=C`,
+      `ROLLUP sheet=${sheet} by=wes person=Ada claimed=0.00 due-total=n/a overdue-total=0.00`,
       `CLAIM_OPENED sheet=${sheet} by=wes person=Ada amount=0.04 date=2026-04-14 number=X-4`,
-      `ROLLUP sheet=${sheet} by=wes person=Ada claimed=0.04 due-total=1.00 overdue-total=0.00`,
-      `TOTALS sheet=${sheet} by=wes claimed-total=13.62 due-total=3.00 overdue-total=0.00`,
+      `ROLLUP sheet=${sheet} by=wes person=Ada claimed=0.04 due-total=n/a overdue-total=0.00`,
+      `TOTALS sheet=${sheet} by=wes claimed-total=13.62 due-total=2.00 overdue-total=0.00`,
       `CLAIM_PROOF_ADDED sheet=${sheet} by=wes person=Ben amount=0.40 date=2026-03-05 proofs=1`
     ]);
   });

@@ -1064,6 +1064,11 @@ class Model:
                                  or any(self._taken(a, exclude=p) for a in {norm_name(x) for x in p.aliases})):
             raise Refused("person-form-error")
         grade = fields.get("grade")
+        # A grade is recorded when the form's grade differs from the one the row showed, or a
+        # from-date is given (cp28): the form always carries a grade, so "the test gave one" is not
+        # observable by any app, as for terms= and contact= below.
+        if grade is not None and not fields.get("grade_from") and grade == self.grade_now(p):
+            grade = None
         if grade is not None:
             if not self.grade_choosable(grade) and not (self.on("grade_merge") and grade in self.grades
                                                         and self._depth > 1):
@@ -1263,7 +1268,16 @@ class Model:
     def _rate_at_own(self, grade: str, when: date, c: Claim | None = None) -> Decimal | None:
         rows = [r for r in self.rates if r[0] == grade]
         if c is not None:
-            rows = [r for r in rows if not (self._forward_only(r) and c.seq <= r[5])]
+            # a forward-only version does not reach a claim already on the sheet: that claim keeps
+            # the version it had (cp153 versions, cp156), the newest earlier one that reaches it
+            kept = []
+            for r in rows:
+                older = list(self.rate_history.get((grade, r[1]), []))
+                while r is not None and self._forward_only(r) and c.seq <= r[5]:
+                    r = older.pop() if older else None
+                if r is not None:
+                    kept.append(r)
+            rows = kept
         if not self.on("rate_dated"):
             rows = [r for r in rows if r[1] is None] or rows
             row = rows[-1] if rows else None
@@ -1476,12 +1490,16 @@ class Model:
         entry = self.setting("entry-date") if self.on("entry_date") else None
         return day(entry) if entry else self.today
 
-    def _claim_checks(self, p: Person, when: date, anchor: str) -> None:
+    def _claim_checks(self, p: Person, when: date, anchor: str, keep: Claim | None = None) -> None:
+        """`keep` is an existing claim being edited or reassigned: under cp38/cp80 its due-by stays
+        as fixed at creation, so that due-by places it, not one worked out again from `p`'s terms."""
         if self.on("retire") and p.retired_from and when > p.retired_from:
             raise Refused(anchor)
         if self.on("unretire") and any(a < when < b for a, b in p.retirements):
             raise Refused(anchor)
-        if self.in_closed(self.placing_date(p, when)):
+        fixed = keep is not None and keep.due_by is not None and self.on("terms_fixed") \
+            and self.on("period_due_by") and self.on("overdue")
+        if self.in_closed(keep.due_by if fixed else self.placing_date(p, when)):
             raise Refused(anchor)
 
     def _extra_checks(self, extra: dict | None, exclude: Claim | None = None) -> tuple[str, list]:
@@ -1590,8 +1608,12 @@ class Model:
         if self.on("imported_open"):
             plan = []
             for p, a, dt, note, ref in parsed:
-                match = next((c for c in self.person_claims(p) if c.date == dt and c.note == note
-                              and c.status not in ("VOID", "DELETED")), None)
+                # cp152: void and deleted claims never match; of several matches the newest DRAFT is
+                # the one updated, and with none a DRAFT the first match makes the paste an error.
+                matches = [c for c in self.person_claims(p) if c.date == dt and c.note == note
+                           and c.status not in ("VOID", "DELETED")]
+                drafts = [c for c in matches if c.status == "DRAFT"]
+                match = max(drafts, key=lambda c: c.seq) if drafts else (matches[0] if matches else None)
                 if match is not None and match.status != "DRAFT":
                     raise Refused("paste-error")
                 probe = match if match is not None else Claim(person=self._key(p), amount=a, date=dt, note=note,
@@ -1680,7 +1702,7 @@ class Model:
         dt = day(fields["date"]) if fields.get("date") else c.date
         if self.in_closed_claim(c):
             raise Refused("claim-error")
-        self._claim_checks(p, dt, "claim-form-error")
+        self._claim_checks(p, dt, "claim-form-error", keep=c)
         extra = {k: fields[k] for k in ("ref", "tags") if k in fields}
         ref, tags = self._extra_checks(extra, exclude=c)
         c.amount, c.date, c.note = a, dt, fields.get("note", c.note)
@@ -1979,7 +2001,7 @@ class Model:
         if not self._perm("reassign", self.role() == "steward") \
                 or c.status not in ("DRAFT", "OPEN", "PENDING") or self.in_closed_claim(c):
             raise Refused("claim-error")
-        self._claim_checks(q, c.date, "claim-error")
+        self._claim_checks(q, c.date, "claim-error", keep=c)
         old = self.people[c.person]
         c.person = self._key(q)
         c.idx = max([x.idx for x in self.claims if x.person == c.person and x is not c] + [-1]) + 1
@@ -2010,7 +2032,7 @@ class Model:
     @write
     def add_proof(self, name: str, idx: int, kind: str | None = None) -> Claim:
         c = self.claim(name, idx)
-        if not self.on("proofs") or c.status in ("SETTLED", "VOID", "DELETED"):
+        if not self.on("proofs") or c.status in ("SETTLED", "VOID", "DELETED") or self.in_closed_claim(c):
             raise Refused("claim-error")
         chosen = kind
         kind = kind or "receipt"
@@ -2482,7 +2504,12 @@ class Model:
         shares = self.pool_shares(pl)
         wsum = sum((w for _m, _s, w in shares), Decimal("0"))
         if not wsum:
-            return {}
+            # cp124: a pool whose every member is retired shows no cuts; one left with no weight
+            # otherwise (held members, or held and retired) shows 0.00 for each, as such a member
+            # does beside weighted ones
+            if all(self._member_retired(m) for m, _s, _w in shares):
+                return {}
+            return {(m.kind, m.key): Decimal("0") for m, _s, _w in shares}
         cuts = {}
         for m, _s, w in shares:
             cuts[(m.kind, m.key)] = (pot * w / wsum).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
@@ -2548,7 +2575,11 @@ class Model:
                       deferred_until=c.deferred_until, proofs=c.proofs, late_entry=c.late_entry,
                       reminded=list(c.reminded), terms_days=c.terms_days, edited_by=c.edited_by,
                       tags=list(c.tags), void_reason=c.void_reason, comments=list(c.comments),
-                      lines=list(c.lines), ref=c.ref if src is self else "", batch=c.batch, plan=c.plan)
+                      lines=list(c.lines), ref=c.ref if src is self else "", batch=c.batch, plan=c.plan,
+                      split_from=c.split_from, deleted_on=c.deleted_on, created_on=c.created_on,
+                      reviewed_on=c.reviewed_on, waived=c.waived, proof_kinds=dict(c.proof_kinds),
+                      held=c.held, shares=list(c.shares) if src is self else [],
+                      review_user=c.review_user, due_by_set=c.due_by_set)
             self.claims.append(n)
             moved.append((c, n))
         for c, n in sorted(((c, n) for c, n in moved if c.number), key=lambda cn: order[id(cn[0])]):
@@ -2589,6 +2620,35 @@ class Model:
             else:
                 am.share += bm.share
                 pl.members.remove(bm)
+        for c in self.claims:
+            # a shared claim's holder B is now A (cp217); a holder that is the claim's own person
+            # holds what the claim's person counts anyway
+            if any(k == bkey for k, _sh in c.shares):
+                held: dict = {}
+                for k, sh in c.shares:
+                    k = akey if k == bkey else k
+                    if k != c.person:
+                        held[k] = held.get(k, Decimal("0")) + sh
+                c.shares = list(held.items())
+        for cr in self.crews.values():
+            # a crew is a pool (cp168) and a merge moves pool memberships (cp107): A takes B's place
+            if cr.lead == bkey:
+                cr.lead = akey
+                cr.members = [k for k in cr.members if k != akey]
+            elif bkey in cr.members:
+                ms = [akey if k == bkey else k for k in cr.members]
+                cr.members = [k for i, k in enumerate(ms) if k not in ms[:i] and k != cr.lead]
+        for per in self.periods.values():
+            # a fixed period's per-person figures follow the merge, so the period's own figure is
+            # still the sum of its people's (cp47)
+            for fz in (per.frozen_people, per.frozen_carried):
+                if id(b) in fz:
+                    fz[id(a)] = money(D(fz.get(id(a), "0.00")) + D(fz.pop(id(b))))
+            for cuts in (per.frozen_cuts or {}).values():
+                if ("person", bkey) in cuts:
+                    bc = cuts.pop(("person", bkey))
+                    cuts[("person", akey)] = money(D(cuts[("person", akey)]) + D(bc)) \
+                        if cuts.get(("person", akey)) else bc
         if keep:
             a.statements += b.statements
             a.statement_log = sorted(a.statement_log + b.statement_log, key=lambda e: e[1])
@@ -2917,10 +2977,10 @@ class Model:
         return out
 
     def plan_next(self, pl: Plan) -> list:
-        """cp142: the next five plan dates after the sheet's today."""
+        """cp142: the next five plan dates after the sheet's today; cp203: a paused date is skipped."""
         out = []
         for d in self.plan_dates(pl, None, limit=1000):
-            if d > self.today:
+            if d > self.today and not self.plan_paused_on(pl, d):
                 out.append(d)
             if len(out) == 5:
                 break
@@ -3560,7 +3620,7 @@ class Model:
             elif p.terms is not None:
                 return p.terms
         if self.on("terms_fixed"):
-            g = self.grade_at(p, when)
+            g = self.grade_at(p, lookup)
             t = self.setting_at(f"terms-{g}", lookup)
             if t:
                 return int(t)
@@ -3836,15 +3896,32 @@ class Model:
             return sum((self.due(c) or Decimal("0") for c in self.overdue_claims(p)), Decimal("0"))
         return self._trimmed([self.overdue_total(q) for q in self.people.values()])
 
+    def _status_total(self, p: Person | None, statuses: tuple) -> Decimal:
+        """cp82: the due of the claims in `statuses` that count. A person's is their part of each
+        claim as their due-total counts it (cp217: the own person's remainder, a holder's part),
+        so settled-total + open-total is still the untrimmed due-total; the sheet's is every claim's
+        whole due, everyone's figure added up."""
+        if p is None:
+            return sum((self.due(c) or Decimal("0") for c in self.claims
+                        if c.status in statuses and self.counts(c)), Decimal("0"))
+        key, total = self._key(p), Decimal("0")
+        for c in self.claims:
+            if c.status not in statuses or not self.counts(c):
+                continue
+            if c.person == key:
+                v = self.holder_figure(c, key) if (self.on("shared") and c.shares) else self.due(c)
+            elif self.on("shared") and any(k == key for k, _sh in c.shares):
+                v = self.holder_figure(c, key)
+            else:
+                continue
+            total += v or Decimal("0")
+        return total
+
     def settled_total(self, p: Person | None = None) -> Decimal:
-        cs = self.person_claims(p) if p else self.claims
-        return sum((self.due(c) or Decimal("0") for c in cs if c.status == "SETTLED" and self.counts(c)),
-                   Decimal("0"))
+        return self._status_total(p, ("SETTLED",))
 
     def open_total(self, p: Person | None = None) -> Decimal:
-        cs = self.person_claims(p) if p else self.claims
-        return sum((self.due(c) or Decimal("0") for c in cs
-                    if c.status in ("OPEN", "PENDING") and self.counts(c)), Decimal("0"))
+        return self._status_total(p, ("OPEN", "PENDING"))
 
     def tag_totals(self) -> dict:
         """cp89: per tag ever used on the sheet, the due of the claims carrying it that count."""
@@ -4531,6 +4608,10 @@ class Model:
         for (_seq, user, today, name, a, kw, alloc), sid in entries:
             if today > d:
                 continue
+            if name == "set_today" and day(a[0] if a else kw["d"]) > d:
+                # the move past `d` (and the auto-close it makes on the new day) happened after
+                # the end of the last sheet-today on or before `d`
+                continue
             r = fam[sid]
             r.user = user
             screen["cseq"][0], screen["pseq"][0] = alloc
@@ -4578,7 +4659,8 @@ class Model:
                                                             and c.status not in ("VOID", "DELETED")))
         plans = {}
         for pl in src.plans:
-            if pl.var:
+            # a plan shows inside its person's row: none for a person the list does not show
+            if pl.var and people.get(pl.person, {}).get("visible"):
                 cells = {"plan-generated": str(len(pl.generated))}
                 if src.on("plan_preview"):
                     cells["plan-next-dates"] = ", ".join(d.isoformat() for d in src.plan_next(pl))
@@ -4915,7 +4997,8 @@ name=<name> patron=<patron name>). Show each person's patrons (names, comma and 
 sorted) and their backing: their patrons' due-totals added up, skipping n/a, 0.00 with no
 patrons.""",
     28: """A person's grade is now dated. The person form gains a from-date (default the sheet's today), and
-each save with a grade records that grade from that date, keeping the ones already recorded; the first
+each save records the form's grade from that date, keeping the ones already recorded, except that a
+save leaving the grade as the row showed it, with the from-date blank, records nothing; the first
 grade a person was given applies from the beginning of time. A claim uses the grade in force on
 the claim's date to find its rate; the list shows the grade in force on the sheet's today, and
 PERSON_EDITED carries that same grade, the one in force on the sheet's today after the save (so a
@@ -5041,7 +5124,7 @@ and is left unbound by a statement; from that day on it is an OPEN claim like an
 deferred yes/no and the deferred-until date on the claim. Reaching the date through a change of
 the sheet's today moves figures like any other change.""",
     51: """A claim has a proofs count, raised by one with a button on the claim (not on a SETTLED or VOID
-claim; CLAIM_PROOF_ADDED naming the claim, ending proofs=<count>). The sheet gains a proof
+claim, nor on one a closed period would refuse an edit of; CLAIM_PROOF_ADDED naming the claim, ending proofs=<count>). The sheet gains a proof
 threshold (settings, dated like the floor; SETTING_CHANGED key=proof-threshold value=<amount>;
 blank means none). A claim whose due is above the threshold in force on the claim's date cannot be
 settled or approved while its proofs count is 0: the action is refused with an error on the claim,
@@ -5081,7 +5164,8 @@ bound it to; a new OPEN claim with the split-off amount, the same date and note,
 opened by the signed-in user and with a due-by fixed now from the terms in force on the date, is
 listed under the person. Both show the original's number as split-from (the new claim; the
 original shows nothing). A PENDING, deferred or settled claim, or one in a closed period, cannot
-be split. CLAIM_SPLIT is written naming the original with its remaining amount and ending
+be split, and a user whose role may not open a claim cannot split one (the new claim is theirs to
+open). CLAIM_SPLIT is written naming the original with its remaining amount and ending
 into=<new number>, then CLAIM_OPENED for the new claim, then the rollup lines.""",
     58: """A user can watch a person (a toggle on the row, per user; PERSON_WATCHED name=<name>,
 PERSON_UNWATCHED name=<name>); show watched yes/no for the signed-in user. When a watched
@@ -5196,12 +5280,13 @@ key=entry-date value=<date>). While it is set, it is the default date of a new c
 sheet's today was: the claim form, the quick-add bar, a pasted line with a blank date and a
 correction.""",
     80: """A claim now belongs to the period containing its due-by date, not its date (the due-by as fixed at
-creation; for a claim about to be added, its date plus the terms it would get). Everything that
+creation, which an edit or a move to another person leaves as it is; for a claim about to be added,
+its date plus the terms it would get). Everything that
 depends on a claim's period follows: the period shown on the claim, period totals and the per-person
 period figures, per-period numbering, which claims a soft-closed period takes as late entries (by
 the due-by the claim would be fixed with), and which claims a closed period refuses (a claim whose
 due-by falls in a closed period cannot be added, edited, opened, settled or voided; a claim dated in
-a closed period whose due-by falls outside it can).""",
+a closed period whose due-by falls outside it can; a split is judged by the original claim alone).""",
     # ---- Act II, second half
     81: """An OPEN or PENDING claim can be reminded (a button on the claim): REMIND is written, naming the
 claim like every claim line, and the claim shows the sheet's today as its reminded date. A claim
@@ -5224,7 +5309,8 @@ counting forward from the day after the claim's date and skipping every Saturday
 holiday on the sheet (so a claim dated on a Friday with terms 1 is due on the Monday, and a claim
 with terms 5 is never due on a weekend or a holiday). Every due-by on the sheet is worked out this
 way, for the claims already on the sheet as well as new ones, each with the terms it was fixed with
-and the holidays on the sheet now; everything that reads the due-by (overdue, the late charge's
+and the holidays on the sheet as this change arrives (a holiday added later still leaves an existing
+due-by as it is); everything that reads the due-by (overdue, the late charge's
 boundaries, the period a claim belongs to) follows.""",
     85: """Grace days can be set per grade (settings, SETTING_CHANGED key=grace-<grade> value=<days>, dated
 like the floor; blank means none). A claim whose person's grade in force on the claim's date has a
@@ -5413,8 +5499,9 @@ up (a pool that shows no cuts adds nothing). Show the sheet's cut total: everyon
     120: """A person with a hold in force on the sheet's today (a hold whose dates include today) gets no cut
 from any pool, and their share is spread over the other members with a cut in proportion to those
 members' shares: each member's cut is the pot times their share divided by the shares of the members
-with a cut, added up, rounded half to even, with the remainder to the largest share as before. The
-pool's total share and balance are unchanged by the hold.""",
+with a cut, added up, rounded half to even, with the remainder to the largest share as before (when
+no member is left with a cut, each shows 0.00). The pool's total share and balance are unchanged by
+the hold.""",
     121: """A transferred person shows the sheet they came from (nothing for anyone else), and the audit
 viewer, filtered by their name, lists after this sheet's lines about them the lines about them
 from the sheet they came from, newest first, each as that sheet's file holds it.""",
@@ -5428,7 +5515,8 @@ PERSON_RETIRED and rollup lines); show how many were retired.""",
     124: """A retired member of a pool is now left out of the cuts and their share is spread over the other
 members in proportion to those members' shares (as a held member's is), instead of counting as 0.00:
 the pool's total share and balance count the retired member's share as given. A pool whose every
-member is retired shows no cuts.""",
+member is retired shows no cuts; a pool whose members are all held, or held and retired, shows a cut
+of 0.00 for each.""",
     125: """A retired person can be unretired (a button on the row; PERSON_UNRETIRED name=<name> on=<the
 sheet's today>; anyone not retired is refused with an error on the row). They are no longer retired
 (retired no, no retired-from); the retirement is kept on the row as <from> to <the day unretired>, one line per past
@@ -5542,9 +5630,10 @@ the signed-in user exactly as the open button would (numbered in paste order, wr
 then CLAIM_OPENED with the rollup lines, going to REVIEW when that applies later), and any refusal
 the open button would give (a note required, a period's cap, a flag, a permission) refuses the whole
 paste. A line naming a person, date and note that match one of their claims as they stood before the
-paste updates that claim instead of adding one (two lines of one paste never match each other): a
-DRAFT is edited to the line's amount (CLAIM_EDITED when it changes) and opened; a claim in any other
-status matching the line is an error for the paste. Show how many lines went through.""",
+paste updates that claim instead of adding one (two lines of one paste never match each other, and
+void or deleted claims never match): a DRAFT is edited to the line's amount (CLAIM_EDITED when it
+changes) and opened, the newest such DRAFT when several match; a line whose matches include no DRAFT
+is an error for the paste. Show how many lines went through.""",
     153: """A rate is now kept as versions: setting a rate for a grade and from-date that already exist
 keeps the value it replaces as an older version and adds a new one, and the rate row shows its version count. The rate in force is always the newest version; everything else is as before.""",
     154: """Add a classic summary beside the summary: per period, the due-total counting each claim by its
@@ -5651,8 +5740,8 @@ with an error on the row). While the sheet's today is on or before the until dat
 reason, and only a steward may open a claim of that person (alone, by the bulk button, or by a
 paste); after the date the flag shows nothing and has no effect.""",
     180: """The terms that fix a claim's due-by are now the terms in force on the day the claim was created
-(the sheet's today then), not on the claim's date: the person's own terms, their grade's and the
-sheet's are each looked up on that day. Every due-by on the sheet is worked out this way.""",
+(the sheet's today then), not on the claim's date: the person's own terms, the terms of the grade
+they had that day and the sheet's are each looked up on that day. Every due-by on the sheet is worked out this way.""",
     181: """The sheet has notes: a text and an add button (NOTE_ADDED text=<text>; a blank note is refused with
 an error beside the entry). Show the notes newest first as <sheet's today when added> <user>:
 <text>. Under an as-of date the list shows the notes added while the sheet's today was on or before
@@ -5732,7 +5821,8 @@ empty figure leaves no trailing space.""",
     203: """A plan can be paused and resumed (buttons on the plan; PLAN_PAUSED and PLAN_RESUMED
 name=<person> start=<plan start>; pausing a paused plan or resuming a running one is refused).
 A plan date on or after the day it was paused and before the day it was resumed is skipped, not
-postponed. Show paused yes/no on the plan.""",
+postponed: generate makes nothing for it and the plan's next dates leave it out (a plan paused and
+not resumed shows no next dates). Show paused yes/no on the plan.""",
     204: """The trim rule now applies once over the whole tree: the consolidated due-total and overdue-total
 leave out the single highest and the single lowest person's figure over all people of the tree
 when three or more have one, instead of adding up each sheet's trimmed total. The consolidated
@@ -5787,8 +5877,9 @@ decimals, more than 0.00) and a button on the claim (CLAIM_SHARED naming the cla
 with=<person> share=<share>; the claim's own person, a person already holding a share, or shares
 totalling more than 100.00 are refused; a SETTLED, VOID or DELETED claim cannot be shared). Each
 holder's due-total includes their part: the claim's due times their share divided by 100, rounded
-half to even; the claim's own person's due-total counts the claim's due less the holders' parts.
-Show the holders on the claim as <name> <share>, comma and space separated.""",
+half to even; the claim's own person's due-total counts the claim's due less the holders' parts,
+and each person's settled-total and open-total count the same part. Show the holders on the claim as
+<name> <share>, comma and space separated.""",
     218: """A steward can assign a REVIEW claim to a user (an entry and a button on the claim;
 REVIEW_ASSIGNED naming the claim and ending user=<user>; a blank user, any other status or anyone
 else is refused). The claim shows the assigned user, and the header shows the signed-in user the
@@ -5804,8 +5895,8 @@ theirs.""",
 watching no one).""",
     222: """The steward's dashboard counts are now over the sheet and all its descendants.""",
     223: """A grade can be retired (a select and a button; GRADE_RETIRED grade=<grade>; a retired grade is
-refused). People on a retired grade keep it, but it cannot be chosen for a new person or in an
-edit, by the form, the quick-add bar (the default grade falling back to A) or an import.""",
+refused). People on a retired grade keep it (an edit leaving it as it was, with no from-date, is
+not a choice of it), but it cannot be chosen for a new person or in an edit, by the form, the quick-add bar (the default grade falling back to A) or an import.""",
     224: """The cap now covers a person's due-total plus their cut total: their due-total is held to the cap
 less their cut total (not below 0.00), and the excess is what the figures exceed that by.""",
     225: """A steward can merge a grade into another (two selects and a button; GRADE_MERGED from=<grade>

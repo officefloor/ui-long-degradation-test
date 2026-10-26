@@ -135,7 +135,6 @@ test.describe("period lock", () => {
     const pg_vic = await ui.userPage(browser, "vic", sheet);
     expect(await ui.claimEditOpen(pg_vic, c_ben_0)).toBe(false);
     await ui.refresh(pg_uma);
-    expect(await ui.claimEditSave(pg_uma, c_ben_0, {"amount": "4.00"})).toBe(false);
     expect(await ui.pasteClaims(pg_uma, "Cam,10.35,2026-03-09,a, b\nAda,0.04,,a, b")).toBe(2);
     const c_cam_0 = await ui.claimAt(pg_uma, p_cam, 0);
     const c_ada_0 = await ui.claimAt(pg_uma, p_ada, 0);

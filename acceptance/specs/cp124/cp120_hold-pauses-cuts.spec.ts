@@ -978,24 +978,24 @@ test.describe("hold pauses cuts", () => {
     await ui.refresh(pg_vic);
     expect(await ui.unstate(pg_vic, p_ben)).toBe(true);
     await ui.refresh(pg_vic);
-    expect(await ui.reassign(pg_vic, c_ben_0, "Cam")).toBe(false);
+    expect(await ui.reassign(pg_vic, c_ben_0, "Cam")).toBe(true);
     expect(await ui.claimAction(pg_vic, c_ben_0, "open")).toBe(true);
     expect(await ui.bulkGrade(pg_vic, [p_ben, p_cam], {"grade": "C"})).toBe(2);
     await ui.setToday(pg_vic, "2026-05-08");
     await ui.refresh(pg_vic);
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("n/a");
-    await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-claimed")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-due-total")).toHaveText("n/a");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("7.77");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-due")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-status")).toHaveText("OPEN");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-stated")).toHaveText("no");
-    await expect(pg_vic.getByTestId("rollup-claimed-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("rollup-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("rollup-overdue-count")).toHaveText("0");
-    await expect(pg_vic.getByTestId("rollup-overdue-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-claimed")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-due-total")).toHaveText("n/a");
+    await expect(pg_vic.getByTestId("rollup-claimed-total")).toHaveText("7.77");
+    await expect(pg_vic.getByTestId("rollup-due-total")).toHaveText("1.02");
+    await expect(pg_vic.getByTestId("rollup-overdue-count")).toHaveText("1");
+    await expect(pg_vic.getByTestId("rollup-overdue-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("rollup-settled-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("rollup-open-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("rollup-open-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("bulk-settle-batch")).toHaveText("");
     await expect(pg_vic.getByTestId("rollup-cut-total")).toHaveText("7.77");
     await expect(pg_vic.getByTestId("header-people-count")).toHaveText("2");
@@ -1004,8 +1004,8 @@ test.describe("hold pauses cuts", () => {
     await expect(pg_vic.getByTestId("header-claims-PENDING-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("header-claims-SETTLED-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("header-claims-VOID-count")).toHaveText("0");
-    await expect(pg_vic.getByTestId("header-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("header-overdue-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("header-due-total")).toHaveText("1.02");
+    await expect(pg_vic.getByTestId("header-overdue-total")).toHaveText("1.02");
     expect(await ui.addClaim(pg_vic, p_cam, {"amount": "7.77", "ref": " r-1 "})).toBeNull();
     expect(await ui.addClaim(pg_vic, p_cam, {"amount": "4.00", "ref": "R-1"})).toBeNull();
     await ui.setAsOf(pg_vic, "2026-03-20");
@@ -1014,8 +1014,8 @@ test.describe("hold pauses cuts", () => {
     await expect(pg_vic.getByTestId("sheet-asof")).toHaveText("2026-03-20");
     await expect(pg_vic.getByTestId("sheet-parent")).toHaveText("");
     await expect(pg_vic.getByTestId("consolidated-people-count")).toHaveText("2");
-    await expect(pg_vic.getByTestId("consolidated-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("consolidated-overdue-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("consolidated-due-total")).toHaveText("1.02");
+    await expect(pg_vic.getByTestId("consolidated-overdue-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("A");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
@@ -1112,7 +1112,7 @@ test.describe("hold pauses cuts", () => {
     await expect(pg_vic.getByTestId("header-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("header-overdue-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_vic.getByTestId("rate-current-A")).toHaveText("12.50");
     await expect(pg_vic.getByTestId("rate-current-B")).toHaveText("12.50");
     await expect(pg_vic.getByTestId("rate-current-C")).toHaveText("n/a");
@@ -1174,13 +1174,17 @@ test.describe("hold pauses cuts", () => {
       `PERIOD_CLOSED sheet=${sheet} by=uma period=P1 total=0.00 auto=yes`,
       `PATRON_ADDED sheet=${sheet} by=vic name=Ben patron=Cam`,
       `STATEMENT_CANCELLED sheet=${sheet} by=vic name=Ben due-total=0.00`,
-      `CLAIM_OPENED sheet=${sheet} by=vic person=Ben amount=7.77 date=2026-03-05 number=1`,
+      `CLAIM_REASSIGNED sheet=${sheet} by=vic person=Cam amount=7.77 date=2026-03-05 from=Ben to=Cam`,
+      `CLAIM_OPENED sheet=${sheet} by=vic person=Cam amount=7.77 date=2026-03-05 number=1`,
+      `ROLLUP sheet=${sheet} by=vic person=Cam claimed=7.77 due-total=1.00 overdue-total=1.00`,
+      `TOTALS sheet=${sheet} by=vic claimed-total=7.77 due-total=1.00 overdue-total=1.00`,
       `PERSON_EDITED sheet=${sheet} by=vic name=Cam grade=C`,
-      `ROLLUP sheet=${sheet} by=vic person=Cam claimed=0.00 due-total=n/a overdue-total=0.00`,
       `PERSON_EDITED sheet=${sheet} by=vic name=Ben grade=C`,
       `ROLLUP sheet=${sheet} by=vic person=Ben claimed=0.00 due-total=n/a overdue-total=0.00`,
-      `SNAPSHOT sheet=${sheet} by=vic name=Cam due-total=n/a`,
-      `SNAPSHOT sheet=${sheet} by=vic name=Ben due-total=n/a`
+      `SNAPSHOT sheet=${sheet} by=vic name=Cam due-total=1.00`,
+      `SNAPSHOT sheet=${sheet} by=vic name=Ben due-total=n/a`,
+      `ROLLUP sheet=${sheet} by=vic person=Cam claimed=7.77 due-total=1.02 overdue-total=1.02`,
+      `TOTALS sheet=${sheet} by=vic claimed-total=7.77 due-total=1.02 overdue-total=1.02`
     ]);
     await ui.clearAsOf(pg_vic);
     await ui.refresh(pg_vic);
@@ -1188,20 +1192,20 @@ test.describe("hold pauses cuts", () => {
     await expect(pg_vic.getByTestId("sheet-asof")).toHaveText("");
     await expect(pg_vic.getByTestId("sheet-parent")).toHaveText("");
     await expect(pg_vic.getByTestId("consolidated-people-count")).toHaveText("2");
-    await expect(pg_vic.getByTestId("consolidated-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("consolidated-overdue-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("consolidated-due-total")).toHaveText("1.02");
+    await expect(pg_vic.getByTestId("consolidated-overdue-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("C");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("n/a");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("7.77");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-statement-count")).toHaveText("2");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-stated-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-statement-date")).toHaveText("2026-03-10");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-retired")).toHaveText("no");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-retired-from")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-hold")).toHaveText("no");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-overdue-count")).toHaveText("0");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-overdue-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-overdue-count")).toHaveText("1");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-overdue-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-patrons")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-backing")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-excess")).toHaveText("0.00");
@@ -1210,14 +1214,37 @@ test.describe("hold pauses cuts", () => {
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-active")).toHaveText("no");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-aged-0-30")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-aged-31-60")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-aged-61")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-aged-61")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-settled-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-open-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-open-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-contact")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-aliases")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-clashing")).toHaveText("no");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-cut-total")).toHaveText("7.77");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-period-P1-due-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-amount")).toHaveText("7.77");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-date")).toHaveText("2026-03-05");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-note")).toHaveText("");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-due")).toHaveText("1.02");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-status")).toHaveText("OPEN");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-number")).toHaveText("1");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-opened-by")).toHaveText("vic");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-stated")).toHaveText("no");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-period")).toHaveText("");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-due-by")).toHaveText("2026-03-27");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-overdue")).toHaveText("yes");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-corrects")).toHaveText("");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by uma on 2026-03-10 due=1.00", "OPEN by vic on 2026-03-31 due=1.00"]);
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-deferred")).toHaveText("no");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-deferred-until")).toHaveText("");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-proofs")).toHaveText("0");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-split-from")).toHaveText("");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-late-entry")).toHaveText("no");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-reminded")).toHaveText("");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-ref")).toHaveText("");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-tags")).toHaveText("");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-comments-line")).toHaveText([]);
+    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-batch")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-name")).toHaveText("Ben");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-grade")).toHaveText("C");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-claimed")).toHaveText("0.00");
@@ -1246,35 +1273,12 @@ test.describe("hold pauses cuts", () => {
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-clashing")).toHaveText("no");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-cut-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-period-P1-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-amount")).toHaveText("7.77");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-date")).toHaveText("2026-03-05");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-note")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-due")).toHaveText("1.02");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-status")).toHaveText("OPEN");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-number")).toHaveText("1");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-opened-by")).toHaveText("vic");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-stated")).toHaveText("no");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-period")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-due-by")).toHaveText("2026-03-27");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-overdue")).toHaveText("yes");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-corrects")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by uma on 2026-03-10 due=1.00", "OPEN by vic on 2026-03-31 due=1.00"]);
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-deferred")).toHaveText("no");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-deferred-until")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-proofs")).toHaveText("0");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-split-from")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-late-entry")).toHaveText("no");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-reminded")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-ref")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-tags")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-comments-line")).toHaveText([]);
-    await expect(pg_vic.getByTestId("claim-row-" + c_ben_0).getByTestId("claim-batch")).toHaveText("");
-    await expect(pg_vic.getByTestId("rollup-claimed-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("rollup-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("rollup-overdue-count")).toHaveText("0");
-    await expect(pg_vic.getByTestId("rollup-overdue-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("rollup-claimed-total")).toHaveText("7.77");
+    await expect(pg_vic.getByTestId("rollup-due-total")).toHaveText("1.02");
+    await expect(pg_vic.getByTestId("rollup-overdue-count")).toHaveText("1");
+    await expect(pg_vic.getByTestId("rollup-overdue-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("rollup-settled-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("rollup-open-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("rollup-open-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("bulk-settle-batch")).toHaveText("");
     await expect(pg_vic.getByTestId("rollup-cut-total")).toHaveText("7.77");
     await expect(pg_vic.getByTestId("header-people-count")).toHaveText("2");
@@ -1283,8 +1287,8 @@ test.describe("hold pauses cuts", () => {
     await expect(pg_vic.getByTestId("header-claims-PENDING-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("header-claims-SETTLED-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("header-claims-VOID-count")).toHaveText("0");
-    await expect(pg_vic.getByTestId("header-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("header-overdue-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("header-due-total")).toHaveText("1.02");
+    await expect(pg_vic.getByTestId("header-overdue-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("yes");
     await expect(pg_vic.getByTestId("rate-current-A")).toHaveText("12.50");
@@ -1297,7 +1301,7 @@ test.describe("hold pauses cuts", () => {
     await expect(pg_vic.getByTestId("summary-grade-B-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("summary-grade-B-active")).toHaveText("0");
     await expect(pg_vic.getByTestId("summary-grade-C-count")).toHaveText("1");
-    await expect(pg_vic.getByTestId("summary-grade-C-due-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("summary-grade-C-due-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("summary-grade-C-active")).toHaveText("0");
     await expect(pg_vic.getByTestId("summary-period-P1-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("summary-status-DRAFT-count")).toHaveText("0");
@@ -1307,7 +1311,7 @@ test.describe("hold pauses cuts", () => {
     await expect(pg_vic.getByTestId("summary-status-VOID-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("summary-void-late-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("summary-void-error-count")).toHaveText("0");
-    await expect(pg_vic.getByTestId("month-2026-03-due-total")).toHaveText("0.00");
+    await expect(pg_vic.getByTestId("month-2026-03-due-total")).toHaveText("1.02");
     await expect(pg_vic.getByTestId("pool-row-P1").getByTestId("pool-total-share")).toHaveText("100.00");
     await expect(pg_vic.getByTestId("pool-row-P1").getByTestId("pool-balanced")).toHaveText("yes");
     await expect(pg_vic.getByTestId("pool-member-P1-" + p_cam).getByTestId("pool-share")).toHaveText("50.00");
@@ -1348,13 +1352,17 @@ test.describe("hold pauses cuts", () => {
       `PERIOD_CLOSED sheet=${sheet} by=uma period=P1 total=0.00 auto=yes`,
       `PATRON_ADDED sheet=${sheet} by=vic name=Ben patron=Cam`,
       `STATEMENT_CANCELLED sheet=${sheet} by=vic name=Ben due-total=0.00`,
-      `CLAIM_OPENED sheet=${sheet} by=vic person=Ben amount=7.77 date=2026-03-05 number=1`,
+      `CLAIM_REASSIGNED sheet=${sheet} by=vic person=Cam amount=7.77 date=2026-03-05 from=Ben to=Cam`,
+      `CLAIM_OPENED sheet=${sheet} by=vic person=Cam amount=7.77 date=2026-03-05 number=1`,
+      `ROLLUP sheet=${sheet} by=vic person=Cam claimed=7.77 due-total=1.00 overdue-total=1.00`,
+      `TOTALS sheet=${sheet} by=vic claimed-total=7.77 due-total=1.00 overdue-total=1.00`,
       `PERSON_EDITED sheet=${sheet} by=vic name=Cam grade=C`,
-      `ROLLUP sheet=${sheet} by=vic person=Cam claimed=0.00 due-total=n/a overdue-total=0.00`,
       `PERSON_EDITED sheet=${sheet} by=vic name=Ben grade=C`,
       `ROLLUP sheet=${sheet} by=vic person=Ben claimed=0.00 due-total=n/a overdue-total=0.00`,
-      `SNAPSHOT sheet=${sheet} by=vic name=Cam due-total=n/a`,
-      `SNAPSHOT sheet=${sheet} by=vic name=Ben due-total=n/a`
+      `SNAPSHOT sheet=${sheet} by=vic name=Cam due-total=1.00`,
+      `SNAPSHOT sheet=${sheet} by=vic name=Ben due-total=n/a`,
+      `ROLLUP sheet=${sheet} by=vic person=Cam claimed=7.77 due-total=1.02 overdue-total=1.02`,
+      `TOTALS sheet=${sheet} by=vic claimed-total=7.77 due-total=1.02 overdue-total=1.02`
     ]);
   });
 });

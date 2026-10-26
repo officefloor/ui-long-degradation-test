@@ -32,6 +32,10 @@ from enum import Enum
 
 CP_RE = re.compile(r"cp0*(\d+)", re.IGNORECASE)          # cpNN in a spec basename
 _HEALTH_UP = re.compile(r'"status"\s*:\s*"UP"')
+# How much of a Playwright run a record keeps: a full suite's failure blocks run to several hundred
+# KB, and keeping only its tail lost the first failures (the test log is capped again on write).
+CONSOLE_KEEP = 1_000_000
+FAILURE_KEEP = 8000                  # one test's failure text (an audit-list mismatch is long)
 
 
 # --- regression reason classification (DESIGN.md §6) --------------------------
@@ -238,7 +242,7 @@ def _flatten_pw_json(report: dict) -> tuple[dict[str, bool], list[dict]]:
                             errs.append(str(e.get("message") or ""))
                         if r.get("error"):
                             errs.append(str(r["error"].get("message") or ""))
-                    fail = " | ".join(x for x in errs if x)[:2000]
+                    fail = " | ".join(x for x in errs if x)[:FAILURE_KEEP]
                 dur = max([r.get("duration", 0) for r in (t.get("results") or [])] or [0])
                 detail.append({"test_id": tid, "category": cat, "passed": passed,
                                "duration_ms": dur, "failure": fail})
@@ -372,7 +376,7 @@ def _gate_attempt(worktree: str, e2e_dir: str, cfg: dict, console: str,
                 return None, f"playwright failed to launch/timed out: {e}", \
                     console + f"\n[playwright launch/timeout] {e}"
             console += f"\n$ {' '.join(cmd)}  (attempt {attempt}, exit {p.returncode})\n" \
-                + (p.stdout or "")[-20000:] + (p.stderr or "")[-4000:]
+                + (p.stdout or "")[-CONSOLE_KEEP:] + (p.stderr or "")[-4000:]
             alive = _app_alive(app.base_url)
             # --reporter=json writes to PLAYWRIGHT_JSON_OUTPUT_NAME; fall back to stdout.
             report = None

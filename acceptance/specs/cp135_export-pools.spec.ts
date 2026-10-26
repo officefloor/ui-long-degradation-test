@@ -102,8 +102,6 @@ test.describe("export pools", () => {
     const pg_vic = await ui.userPage(browser, "vic", sheet);
     expect(await ui.claimEditOpen(pg_vic, c_ben_3)).toBe(true);
     await ui.refresh(pg_wes);
-    expect(await ui.claimEditSave(pg_wes, c_ben_3, {"amount": "7.77"})).toBe(false);
-    await ui.refresh(pg_wes);
     await expect(pg_wes.getByTestId("person-row-" + p_ben).getByTestId("person-claimed")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("person-row-" + p_ben).getByTestId("person-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("claim-row-" + c_ben_3).getByTestId("claim-due")).toHaveText("1.00");

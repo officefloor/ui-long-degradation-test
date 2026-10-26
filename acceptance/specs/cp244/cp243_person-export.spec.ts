@@ -1646,7 +1646,7 @@ test.describe("person export", () => {
     expect(await ui.search(pg_uma, "a")).toEqual([`${sheet} Cam (C) n/a`, `${sheet} Ada (B) 0.00`, `${sheet} Fay (B) 0.00`]);
     expect(await ui.statement(pg_uma, p_ben)).toBe(true);
     expect(await ui.retireGrade(pg_uma, "A")).toBe(true);
-    expect(await ui.editClaim(pg_uma, c_fay_0, {"date": "2026-03-05"})).toBe(false);
+    expect(await ui.editClaim(pg_uma, c_fay_0, {"date": "2026-03-05"})).toBe(true);
     const c_eve_1 = ui.must(await ui.addClaim(pg_uma, p_eve, {"amount": "99.95", "date": "2026-03-01", "note": "n", "tags": "a, B"}));
     await ui.refresh(pg_uma);
     await expect(pg_uma.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
@@ -1665,7 +1665,7 @@ test.describe("person export", () => {
     await expect(pg_uma.getByTestId("claim-row-" + c_eve_0).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-claimed")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-due-total")).toHaveText("0.00");
-    await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-due")).toHaveText("0.50");
+    await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-due")).toHaveText("1.00");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-status")).toHaveText("DRAFT");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_uma.getByTestId("person-row-" + p_dot).getByTestId("person-claimed")).toHaveText("0.00");
@@ -1976,15 +1976,15 @@ test.describe("person export", () => {
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-approver")).toHaveText("");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-score")).toHaveText("0");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-band")).toHaveText("");
-    await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-timeline-line")).toHaveText(["2026-03-20 grade B", "2026-05-24 claim 1.00 DRAFT"]);
+    await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-timeline-line")).toHaveText(["2026-03-05 claim 1.00 DRAFT", "2026-03-20 grade B"]);
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-period-P1-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-period-P2-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-period-P1-carried")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-period-P2-carried")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-amount")).toHaveText("1.00");
-    await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-date")).toHaveText("2026-05-24");
+    await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-date")).toHaveText("2026-03-05");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-note")).toHaveText("");
-    await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-due")).toHaveText("0.50");
+    await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-due")).toHaveText("1.00");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-status")).toHaveText("DRAFT");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-number")).toHaveText("");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-opened-by")).toHaveText("");
@@ -2123,7 +2123,6 @@ test.describe("person export", () => {
     await expect(pg_uma.getByTestId("tag-a-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("tag-b-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("month-2026-03-due-total")).toHaveText("0.00");
-    await expect(pg_uma.getByTestId("month-2026-05-due-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("pool-row-P1").getByTestId("pool-total-share")).toHaveText("60.00");
     await expect(pg_uma.getByTestId("pool-row-P1").getByTestId("pool-balanced")).toHaveText("no");
     await expect(pg_uma.getByTestId("pool-member-P1-" + p_cam).getByTestId("pool-share")).toHaveText("50.00");
@@ -2260,6 +2259,7 @@ test.describe("person export", () => {
       `CLAIM_ADDED sheet=${sheet} by=uma person=Fay amount=1.00 date=2026-05-24 tags=a,b`,
       `STATEMENT sheet=${sheet} by=uma name=Ben due-total=0.00 claims=0`,
       `GRADE_RETIRED sheet=${sheet} by=uma grade=A`,
+      `CLAIM_EDITED sheet=${sheet} by=uma person=Fay amount=1.00 date=2026-03-05`,
       `CLAIM_ADDED sheet=${sheet} by=uma person=Eve amount=99.95 date=2026-03-01 tags=a,b`
     ]);
   });

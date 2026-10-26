@@ -1253,7 +1253,7 @@ test.describe("trim at consolidation", () => {
     await expect(pg_wes.getByTestId("dash-overdue-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("note-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("plan-row-" + pl_ben_1).getByTestId("plan-generated")).toHaveText("0");
-    await expect(pg_wes.getByTestId("plan-row-" + pl_ben_1).getByTestId("plan-next-dates")).toHaveText("2026-04-30");
+    await expect(pg_wes.getByTestId("plan-row-" + pl_ben_1).getByTestId("plan-next-dates")).toHaveText("");
     await expect(pg_wes.getByTestId("plan-row-" + pl_ben_1).getByTestId("plan-paused")).toHaveText("yes");
     await ui.expectAudit(sheet, [
       `ROLE_SET sheet=${sheet} by=uma user=wes role=steward`,

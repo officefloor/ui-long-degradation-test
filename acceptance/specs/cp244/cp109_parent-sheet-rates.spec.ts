@@ -361,7 +361,7 @@ test.describe("parent sheet rates", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-opened-by")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-period")).toHaveText("");
-    await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-due-by")).toHaveText("2026-03-04");
+    await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-due-by")).toHaveText("2026-03-20");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-corrects")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-log-line")).toHaveText(["DRAFT by wes on 2026-04-05 due=1.00"]);
@@ -709,16 +709,14 @@ test.describe("parent sheet rates", () => {
       `PATRON_ADDED sheet=${sheet} by=uma name=Cam patron=Ada`,
       `CLAIM_ADDED sheet=${sheet} by=uma person=Ada amount=3.33 date=2026-03-09 tags=a,b`,
       `CLAIM_OPENED sheet=${sheet} by=uma person=Ada amount=3.33 date=2026-03-09`,
-      `ROLLUP sheet=${sheet} by=uma person=Ada claimed=3.33 due-total=0.00 overdue-total=1.00`,
-      `TOTALS sheet=${sheet} by=uma claimed-total=3.33 due-total=0.00 overdue-total=1.00`,
+      `ROLLUP sheet=${sheet} by=uma person=Ada claimed=3.33 due-total=0.00 overdue-total=0.00`,
+      `TOTALS sheet=${sheet} by=uma claimed-total=3.33 due-total=0.00 overdue-total=0.00`,
       `PERIOD_SOFT_CLOSED sheet=${sheet} by=uma period=2026-03 total=0.00`,
       `COMMENT_ADDED sheet=${sheet} by=uma person=Ada amount=3.33 date=2026-03-09 text=ok`,
       `CLAIM_REASSIGNED sheet=${sheet} by=vic person=Cam amount=3.33 date=2026-03-09 from=Ada to=Cam`,
-      `ROLLUP sheet=${sheet} by=vic person=Cam claimed=3.33 due-total=0.00 overdue-total=1.00`,
-      `ROLLUP sheet=${sheet} by=vic person=Ada claimed=0.00 due-total=n/a overdue-total=0.00`,
-      `CLAIM_SETTLED sheet=${sheet} by=vic person=Cam amount=3.33 date=2026-03-09 number=2026-03-1 due=1.00`,
       `ROLLUP sheet=${sheet} by=vic person=Cam claimed=3.33 due-total=0.00 overdue-total=0.00`,
-      `TOTALS sheet=${sheet} by=vic claimed-total=3.33 due-total=0.00 overdue-total=0.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Ada claimed=0.00 due-total=n/a overdue-total=0.00`,
+      `CLAIM_SETTLED sheet=${sheet} by=vic person=Cam amount=3.33 date=2026-03-09 number=2026-04-1 due=1.00`,
       `PATRON_ADDED sheet=${sheet} by=wes name=Ada patron=Cam`,
       `PERSON_EDITED sheet=${sheet} by=wes name=Cam grade=B`
     ]);
@@ -754,17 +752,17 @@ test.describe("parent sheet rates", () => {
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-aliases")).toHaveText("");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-2026-02-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-2026-03-due-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-2026-04-due-total")).toHaveText("0.00");
+    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-2026-04-due-total")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-amount")).toHaveText("3.33");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-date")).toHaveText("2026-03-09");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-note")).toHaveText("n");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-due")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-status")).toHaveText("SETTLED");
-    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-number")).toHaveText("2026-03-1");
+    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-number")).toHaveText("2026-04-1");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-opened-by")).toHaveText("uma");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-stated")).toHaveText("no");
-    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-period")).toHaveText("2026-03");
-    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-due-by")).toHaveText("2026-03-27");
+    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-period")).toHaveText("2026-04");
+    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-due-by")).toHaveText("2026-04-06");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-corrects")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by uma on 2026-04-05 due=1.00", "OPEN by uma on 2026-04-05 due=1.00", "SETTLED by vic on 2026-04-05 due=1.00"]);
@@ -825,7 +823,7 @@ test.describe("parent sheet rates", () => {
     await expect(pg_wes.getByTestId("period-row-2026-02").getByTestId("period-closed")).toHaveText("yes");
     await expect(pg_wes.getByTestId("period-row-2026-03").getByTestId("period-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("period-row-2026-03").getByTestId("period-closed")).toHaveText("soft");
-    await expect(pg_wes.getByTestId("period-row-2026-04").getByTestId("period-due-total")).toHaveText("0.00");
+    await expect(pg_wes.getByTestId("period-row-2026-04").getByTestId("period-due-total")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("period-row-2026-04").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_wes.getByTestId("rate-current-A")).toHaveText("12.50");
     await expect(pg_wes.getByTestId("rate-current-B")).toHaveText("n/a");
@@ -841,7 +839,7 @@ test.describe("parent sheet rates", () => {
     await expect(pg_wes.getByTestId("summary-grade-C-active")).toHaveText("0");
     await expect(pg_wes.getByTestId("summary-period-2026-02-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("summary-period-2026-03-due-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("summary-period-2026-04-due-total")).toHaveText("0.00");
+    await expect(pg_wes.getByTestId("summary-period-2026-04-due-total")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("summary-status-DRAFT-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("summary-status-OPEN-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("summary-status-PENDING-count")).toHaveText("0");
@@ -893,16 +891,14 @@ test.describe("parent sheet rates", () => {
       `PATRON_ADDED sheet=${sheet} by=uma name=Cam patron=Ada`,
       `CLAIM_ADDED sheet=${sheet} by=uma person=Ada amount=3.33 date=2026-03-09 tags=a,b`,
       `CLAIM_OPENED sheet=${sheet} by=uma person=Ada amount=3.33 date=2026-03-09`,
-      `ROLLUP sheet=${sheet} by=uma person=Ada claimed=3.33 due-total=0.00 overdue-total=1.00`,
-      `TOTALS sheet=${sheet} by=uma claimed-total=3.33 due-total=0.00 overdue-total=1.00`,
+      `ROLLUP sheet=${sheet} by=uma person=Ada claimed=3.33 due-total=0.00 overdue-total=0.00`,
+      `TOTALS sheet=${sheet} by=uma claimed-total=3.33 due-total=0.00 overdue-total=0.00`,
       `PERIOD_SOFT_CLOSED sheet=${sheet} by=uma period=2026-03 total=0.00`,
       `COMMENT_ADDED sheet=${sheet} by=uma person=Ada amount=3.33 date=2026-03-09 text=ok`,
       `CLAIM_REASSIGNED sheet=${sheet} by=vic person=Cam amount=3.33 date=2026-03-09 from=Ada to=Cam`,
-      `ROLLUP sheet=${sheet} by=vic person=Cam claimed=3.33 due-total=0.00 overdue-total=1.00`,
-      `ROLLUP sheet=${sheet} by=vic person=Ada claimed=0.00 due-total=n/a overdue-total=0.00`,
-      `CLAIM_SETTLED sheet=${sheet} by=vic person=Cam amount=3.33 date=2026-03-09 number=2026-03-1 due=1.00`,
       `ROLLUP sheet=${sheet} by=vic person=Cam claimed=3.33 due-total=0.00 overdue-total=0.00`,
-      `TOTALS sheet=${sheet} by=vic claimed-total=3.33 due-total=0.00 overdue-total=0.00`,
+      `ROLLUP sheet=${sheet} by=vic person=Ada claimed=0.00 due-total=n/a overdue-total=0.00`,
+      `CLAIM_SETTLED sheet=${sheet} by=vic person=Cam amount=3.33 date=2026-03-09 number=2026-04-1 due=1.00`,
       `PATRON_ADDED sheet=${sheet} by=wes name=Ada patron=Cam`,
       `PERSON_EDITED sheet=${sheet} by=wes name=Cam grade=B`
     ]);

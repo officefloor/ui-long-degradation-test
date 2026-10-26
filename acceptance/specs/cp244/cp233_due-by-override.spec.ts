@@ -204,7 +204,7 @@ test.describe("due by override", () => {
     await expect(pg_wes.getByTestId("rollup-overdue-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("rollup-overdue-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("rollup-settled-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("rollup-open-total")).toHaveText("0.00");
+    await expect(pg_wes.getByTestId("rollup-open-total")).toHaveText("0.13");
     await expect(pg_wes.getByTestId("bulk-settle-batch")).toHaveText("");
     await expect(pg_wes.getByTestId("rollup-cut-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("rollup-aged-0-30")).toHaveText("0.00");

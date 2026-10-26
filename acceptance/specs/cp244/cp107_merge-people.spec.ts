@@ -1443,7 +1443,6 @@ test.describe("merge people", () => {
     await ui.refresh(pg_uma);
     expect(await ui.claimEditOpen(pg_uma, c_ben_1)).toBe(false);
     await ui.refresh(pg_wes);
-    await ui.claimEditCancel(pg_wes, c_ben_1);
     expect(await ui.watch(pg_wes, p_cam, true)).toBe(true);
     await ui.refresh(pg_wes);
     await expect(pg_wes.getByTestId("sheet-archived")).toHaveText("no");

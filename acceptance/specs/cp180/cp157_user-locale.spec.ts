@@ -716,7 +716,6 @@ test.describe("user locale", () => {
     const pg_vic = await ui.userPage(browser, "vic", sheet);
     expect(await ui.claimEditOpen(pg_vic, c_ben_0)).toBe(true);
     await ui.refresh(pg_wes);
-    expect(await ui.claimEditSave(pg_wes, c_ben_0, {"amount": "1.00"})).toBe(false);
     expect(await ui.setRate(pg_wes, {"grade": "C", "pct": "33.33", "from": "2026-03-10"})).toBe(false);
     expect(await ui.statement(pg_wes, p_ben)).toBe(false);
     expect(await ui.inlineGrade(pg_wes, p_ada, "C")).toBe(false);

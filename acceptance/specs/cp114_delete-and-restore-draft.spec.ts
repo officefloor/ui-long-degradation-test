@@ -685,7 +685,6 @@ test.describe("delete and restore draft", () => {
     const pg_wes = await ui.userPage(browser, "wes", sheet);
     expect(await ui.claimEditOpen(pg_wes, c_ada_0)).toBe(true);
     await ui.refresh(pg_vic);
-    await ui.claimEditCancel(pg_vic, c_ada_0);
     expect(await ui.exportCsv(pg_vic)).toBe("name,grade,retired-from,due-total\nBen,C,,0.00\nAda,C,,0.00\nCam,C,,0.00\nDot,A,,0.00\n");
     await ui.refresh(pg_vic);
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-claimed")).toHaveText("0.00");

@@ -162,11 +162,11 @@ test.describe("cap", () => {
     expect(await ui.statement(pg_wes, p_cam)).toBe(true);
     expect(await ui.statement(pg_wes, p_cam)).toBe(true);
     expect(await ui.editPerson(pg_wes, p_cam, {"grade": "A"})).toBe(true);
-    expect(await ui.editPerson(pg_wes, p_cam, {"grade": "C", "gradeFrom": "2026-03-15"}, {"grade": "A"})).toBe(true);
+    expect(await ui.editPerson(pg_wes, p_cam, {"grade": "C", "gradeFrom": "2026-03-15"})).toBe(true);
     expect(await ui.statement(pg_wes, p_cam)).toBe(true);
     await ui.refresh(pg_wes);
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("0.00");
+    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("n/a");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-due")).toHaveText("n/a");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-status")).toHaveText("VOID");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-stated")).toHaveText("no");
@@ -192,11 +192,11 @@ test.describe("cap", () => {
     const c_ben_2 = ui.must(await ui.addClaim(pg_wes, p_ben, {"amount": "7.77", "date": "2026-03-01"}));
     await ui.refresh(pg_wes);
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam");
-    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("A");
+    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("C");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-claimed")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("0.00");
+    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-due-total")).toHaveText("n/a");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-statement-count")).toHaveText("3");
-    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-stated-total")).toHaveText("0.00");
+    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-stated-total")).toHaveText("n/a");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-statement-date")).toHaveText("2026-04-05");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-retired")).toHaveText("no");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-retired-from")).toHaveText("");
@@ -303,11 +303,11 @@ test.describe("cap", () => {
     await expect(pg_wes.getByTestId("rate-current-A")).toHaveText("20.00");
     await expect(pg_wes.getByTestId("rate-current-B")).toHaveText("n/a");
     await expect(pg_wes.getByTestId("rate-current-C")).toHaveText("n/a");
-    await expect(pg_wes.getByTestId("summary-grade-A-count")).toHaveText("1");
+    await expect(pg_wes.getByTestId("summary-grade-A-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("summary-grade-A-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("summary-grade-B-count")).toHaveText("1");
     await expect(pg_wes.getByTestId("summary-grade-B-due-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("summary-grade-C-count")).toHaveText("0");
+    await expect(pg_wes.getByTestId("summary-grade-C-count")).toHaveText("1");
     await expect(pg_wes.getByTestId("summary-grade-C-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("summary-period-P1-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("summary-status-DRAFT-count")).toHaveText("4");
@@ -340,8 +340,9 @@ test.describe("cap", () => {
       `STATEMENT sheet=${sheet} by=wes name=Cam due-total=0.00 claims=0`,
       `STATEMENT sheet=${sheet} by=wes name=Cam due-total=0.00 claims=0`,
       `PERSON_EDITED sheet=${sheet} by=wes name=Cam grade=A`,
-      `PERSON_EDITED sheet=${sheet} by=wes name=Cam grade=A`,
-      `STATEMENT sheet=${sheet} by=wes name=Cam due-total=0.00 claims=0`,
+      `PERSON_EDITED sheet=${sheet} by=wes name=Cam grade=C`,
+      `ROLLUP sheet=${sheet} by=wes person=Cam claimed=0.00 due-total=n/a`,
+      `STATEMENT sheet=${sheet} by=wes name=Cam due-total=n/a claims=0`,
       `SNAPSHOT sheet=${sheet} by=wes`,
       `SNAPSHOT sheet=${sheet} by=wes`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Ben amount=0.04 date=2026-04-21`,

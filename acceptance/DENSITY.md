@@ -41,7 +41,7 @@ over the pairs tried; `degree` is how many earlier rules each new rule interacts
 | 31 | A | 23 | 14 | | | | | |
 | 32 | M | 24 | 18 | 12 | 11 | 23 | 0.52 | policy_date: 13 (backing, clerk_limit, correction, floor, grade_dated, half_even, late, number, overdue, rate_dated, rollup, statement, status) |
 | 33 | A | 24 | 14 | | | | | |
-| 34 | A | 24 | 18 | | | | | |
+| 34 | A | 24 | 17 | | | | | |
 | 35 | A | 25 | 16 | 4 | 4 | 24 | 0.17 | period_number: 5 (correction, floor, immutable, number, period) |
 | 36 | M | 27 | 21 | 9 | 14 | 50 | 0.18 | pending: 7 (clerk_limit, four_eyes, freeze, half_even, number, rollup, statement); pending_live: 7 (clerk_limit, four_eyes, freeze, half_even, number, rollup, statement) |
 | 37 | A | 28 | 16 | 3 | 4 | 27 | 0.11 | reassign_unstates: 4 (half_even, rollup, statement, status) |
@@ -50,7 +50,7 @@ over the pairs tried; `degree` is how many earlier rules each new rule interacts
 | 40 | M | 31 | 20 | 4 | 6 | 58 | 0.07 | hold_interval: 3 (hold, rollup, statement); hold_stated: 3 (hold, rollup, statement) |
 | 41 | A | 31 | 16 | | | | | |
 | 42 | A | 32 | 15 | 3 | 4 | 31 | 0.10 | rate_ended: 4 (half_even, rate_dated, rollup, statement) |
-| 43 | A | 33 | 20 | 8 | 8 | 32 | 0.25 | cap: 9 (backing, floor, half_even, hold_stated, late, overdue, rollup, statement, status) |
+| 43 | A | 33 | 19 | 8 | 8 | 32 | 0.25 | cap: 9 (backing, floor, half_even, hold_stated, late, overdue, rollup, statement, status) |
 | 44 | M | 34 | 17 | 0 | 7 | 33 | 0.00 | rollup_overdue: 7 (floor, half_even, hold, overdue, rollup, status, terms_fixed) |
 | 45 | A | 35 | 22 | 5 | 6 | 34 | 0.15 | bulk_settle: 6 (clerk_limit, closed, four_eyes, number, pending, period) |
 | 46 | A | 36 | 21 | 8 | 11 | 35 | 0.23 | resettle: 11 (closed, floor, freeze, half_even, late, number, overdue, period, rollup, rollup_overdue, statement) |
@@ -76,14 +76,14 @@ over the pairs tried; `degree` is how many earlier rules each new rule interacts
 | 66 | A | 55 | 30 | 6 | 5 | 54 | 0.11 | redate: 6 (closed, number, period, period_number, retire, terms_fixed) |
 | 67 | A | 55 | 31 | | | | | |
 | 68 | M | 56 | 29 | 6 | 0 | 55 | 0.11 | backing_recent: 6 (backing, bulk_settle, freeze, half_even, status, void_settled) |
-| 69 | A | 57 | 29 | 2 | 2 | 56 | 0.04 | lock: 3 (immutable, status, viewer) |
+| 69 | A | 57 | 29 | 3 | 2 | 56 | 0.05 | lock: 3 (immutable, status, viewer) |
 | 70 | A | 58 | 26 | 3 | 3 | 57 | 0.05 | soft_close: 3 (period, perms, steward_reopen) |
 | 71 | A | 59 | 30 | 3 | 5 | 58 | 0.05 | unstate: 5 (half_even, rollup, rollup_overdue, statement, status) |
 | 72 | M | 60 | 27 | 2 | 4 | 59 | 0.03 | retire_excludes: 4 (half_even, rollup, rollup_overdue, statement) |
 | 73 | A | 61 | 33 | 15 | 14 | 60 | 0.25 | statement_asof: 17 (archive, closed, floor, freeze, half_even, hold, hold_stated, overdue, period, retire, retire_excludes, rollup, rollup_overdue, statement, status, unstate, viewer) |
 | 74 | A | 62 | 33 | 24 | 2 | 61 | 0.39 | asof: 24 (backing, floor, floor_last, freeze, half_even, hold_stated, number, overdue, period, perms, proofs, rate_dated, rate_ended, retire, retire_excludes, settings_dated, split, statement, statement_asof, status, templates, terms_fixed, trim, viewer) |
 | 75 | A | 63 | 31 | 3 | 6 | 62 | 0.05 | bulk_grade: 6 (grade_dated, half_even, rollup, rollup_overdue, status, trim) |
-| 76 | M | 64 | 34 | 0 | 3 | 63 | 0.00 | snapshot: 3 (cap, grade_dated, settings_dated) |
+| 76 | M | 64 | 32 | 0 | 2 | 63 | 0.00 | snapshot: 2 (cap, settings_dated) |
 | 77 | A | 65 | 30 | 9 | 10 | 64 | 0.14 | note_required: 11 (deferred, floor, half_even, immutable, number, period, rate_dated, rollup, rollup_overdue, settings_dated, status) |
 | 78 | A | 65 | 26 | | | | | |
 | 79 | A | 66 | 35 | 9 | 7 | 65 | 0.14 | entry_date: 9 (archive, closed, correction, number, overdue, period, retire, settings_dated, status) |
@@ -118,7 +118,7 @@ over the pairs tried; `degree` is how many earlier rules each new rule interacts
 | 108 | M | 95 | 43 | 2 | 0 | 94 | 0.02 | patron_shares: 2 (backing, backing_recent) |
 | 109 | A | 96 | 47 | 6 | 7 | 95 | 0.06 | parent: 8 (floor, half_even, rate_dated, rate_ended, rollup, rollup_overdue, split_totals, trim) |
 | 110 | A | 97 | 46 | 16 | 0 | 96 | 0.17 | consolidated: 16 (business_days, cap, closed, deferred, four_eyes_editor, hold, hold_interval, holidays, merge, overdue, parent, period, period_due_by, person_terms, settings_dated, status) |
-| 111 | A | 98 | 50 | 12 | 8 | 97 | 0.12 | transfer: 15 (aliases, backing, floor, freeze, half_even, number, overdue, patron_shares, person_terms, rollup, rollup_overdue, split_totals, statement, status, trim) |
+| 111 | A | 98 | 49 | 12 | 8 | 97 | 0.12 | transfer: 15 (aliases, backing, floor, freeze, half_even, number, overdue, patron_shares, person_terms, rollup, rollup_overdue, split_totals, statement, status, trim) |
 | 112 | M | 99 | 49 | 11 | 17 | 98 | 0.11 | tree_names: 21 (aliases, asof, backing, cap, consolidated, deferred, ext_ref, floor, half_even, late, late_boundary, names, overdue, parent, rollup, rollup_overdue, snapshot, split_totals, status, trim, viewer) |
 | 113 | A | 100 | 41 | 28 | 21 | 99 | 0.28 | import_people: 31 (aliases, backing, batch, business_days, closed, consolidated, floor, hold_interval, monthly, names, number, overdue, parent, patron_shares, period, period_due_by, period_number, rate_dated, rate_ended, rollup, rollup_overdue, settings_dated, soft_close, split_totals, status, tags, terms_fixed, tree_names, trim, unstate, viewer) |
 | 114 | A | 101 | 46 | 5 | 8 | 100 | 0.05 | delete_draft: 9 (immutable, number, overdue, period_due_by, rollup, rollup_overdue, snapshot, split_totals, status) |
@@ -127,11 +127,11 @@ over the pairs tried; `degree` is how many earlier rules each new rule interacts
 | 117 | A | 104 | 50 | 2 | 5 | 103 | 0.02 | position: 5 (number, rollup, rollup_overdue, status, viewer) |
 | 118 | A | 105 | 47 | 6 | 6 | 104 | 0.06 | import_rates: 8 (floor, half_even, rate_dated, rate_ended, rollup, rollup_overdue, split_totals, statement) |
 | 119 | A | 106 | 54 | 10 | 0 | 105 | 0.10 | cut_rows: 10 (asof, cuts, import_people, import_upsert, merge, names, parent, pools, transfer, tree_names) |
-| 120 | M | 107 | 49 | 4 | 0 | 106 | 0.04 | hold_pools: 4 (cut_rows, cuts, hold_interval, pools) |
+| 120 | M | 107 | 51 | 4 | 0 | 106 | 0.04 | hold_pools: 4 (cut_rows, cuts, hold_interval, pools) |
 | 121 | A | 108 | 61 | 5 | 0 | 107 | 0.05 | history_follows: 5 (audit_view, number, rollup, rollup_overdue, transfer) |
 | 122 | A | 109 | 51 | 3 | 1 | 108 | 0.03 | pool_dated: 3 (cut_rows, cuts, pools) |
 | 123 | A | 110 | 59 | 4 | 5 | 109 | 0.04 | bulk_retire: 6 (retire_excludes, rollup, rollup_overdue, split_totals, statement, viewer) |
-| 124 | M | 111 | 56 | 5 | 0 | 110 | 0.05 | retired_share: 5 (cut_rows, cuts, hold_pools, pools, retire) |
+| 124 | M | 111 | 55 | 5 | 0 | 110 | 0.05 | retired_share: 5 (cut_rows, cuts, hold_pools, pools, retire) |
 | 125 | A | 112 | 54 | 8 | 9 | 111 | 0.07 | unretire: 12 (batch, business_days, cut_rows, number, overdue, retire, retire_excludes, rollup, rollup_overdue, snapshot, split_totals, status) |
 | 126 | A | 113 | 54 | 15 | 14 | 112 | 0.13 | clone: 19 (aliases, backing, batch, consolidated, cut_rows, floor, half_even, hold, hold_interval, number, patron_shares, pools, rollup, rollup_overdue, settings_dated, split_totals, statement, status, trim) |
 | 127 | A | 114 | 57 | 3 | 0 | 113 | 0.03 | my_figures: 3 (aliases, hold, settings_dated) |
@@ -155,11 +155,11 @@ over the pairs tried; `degree` is how many earlier rules each new rule interacts
 | 145 | A | 130 | 63 | 5 | 9 | 129 | 0.04 | bulk_redate: 9 (business_days, number, overdue, period_due_by, period_number, redate, retire, settings_dated, terms_fixed) |
 | 146 | A | 131 | 60 | 0 | 5 | 130 | 0.00 | alert: 5 (cap, hold, perms, rollup, status) |
 | 147 | A | 132 | 60 | 8 | 0 | 131 | 0.06 | snapshot_view: 8 (asof, grade_dated, half_even, hold, settings_dated, snapshot, status, transfer) |
-| 148 | M | 133 | 58 | 2 | 4 | 132 | 0.02 | claimed_no_corrections: 4 (correction, number, rollup, rollup_overdue) |
+| 148 | M | 133 | 57 | 2 | 4 | 132 | 0.02 | claimed_no_corrections: 4 (correction, number, rollup, rollup_overdue) |
 | 149 | A | 134 | 63 | 2 | 2 | 133 | 0.02 | period_cap: 2 (overdue, period_due_by) |
 | 150 | A | 135 | 58 | 5 | 0 | 134 | 0.04 | tree_search: 5 (aliases, floor, half_even, parent, retire_excludes) |
 | 151 | A | 136 | 63 | 5 | 6 | 135 | 0.04 | rounding_mode: 7 (half_even, policy_date, rollup, rollup_overdue, settings_dated, split_totals, statement) |
-| 152 | M | 137 | 59 | 18 | 14 | 136 | 0.13 | imported_open: 20 (asof, business_days, consolidated, floor, fy_numbering, half_even, immutable, lines, monthly, note_required, number, overdue, period, period_due_by, rollup, rollup_overdue, settings_dated, split_totals, status, trim) |
+| 152 | M | 137 | 58 | 18 | 14 | 136 | 0.13 | imported_open: 20 (asof, business_days, consolidated, floor, fy_numbering, half_even, immutable, lines, monthly, note_required, number, overdue, period, period_due_by, rollup, rollup_overdue, settings_dated, split_totals, status, trim) |
 | 153 | A | 138 | 67 | 3 | 0 | 137 | 0.02 | rate_versions: 3 (delegation, import_rates, viewer) |
 | 154 | A | 139 | 61 | 19 | 0 | 138 | 0.14 | classic: 19 (asof, bulk_grade, business_days, cap, entry_date, ext_ref, floor, floor_last, grade_dated, half_even, hold, hold_interval, overdue, period, period_due_by, person_terms, settings_dated, status, templates) |
 | 155 | A | 140 | 69 | 8 | 8 | 139 | 0.06 | review: 10 (classic, four_eyes, fy_numbering, immutable, number, rollup, rollup_overdue, settings_dated, split_totals, status) |
@@ -172,7 +172,7 @@ over the pairs tried; `degree` is how many earlier rules each new rule interacts
 | 162 | A | 148 | 64 | 2 | 0 | 147 | 0.01 | claim_timeline: 2 (fy_numbering, number) |
 | 163 | A | 149 | 74 | 10 | 0 | 148 | 0.07 | statement_history: 10 (asof, half_even, import_rates, names, parent, statement, statement_asof, status, tree_names, unstate) |
 | 164 | M | 150 | 69 | 4 | 3 | 149 | 0.03 | correction_limit: 4 (correction, fy_numbering, number, status) |
-| 165 | A | 151 | 71 | 0 | 3 | 150 | 0.00 | escalate: 3 (fy_numbering, number, remind) |
+| 165 | A | 151 | 70 | 0 | 3 | 150 | 0.00 | escalate: 3 (fy_numbering, number, remind) |
 | 166 | A | 152 | 58 | 3 | 0 | 151 | 0.02 | crews: 3 (cap, hold, status) |
 | 167 | A | 153 | 60 | 2 | 0 | 152 | 0.01 | crew_lead: 2 (aliases, crews) |
 | 168 | M | 154 | 73 | 8 | 2 | 153 | 0.05 | crews_pools: 8 (crews, cut_rows, cuts, hold_pools, pools, remainder_smallest, retire, retired_share) |
@@ -182,21 +182,21 @@ over the pairs tried; `degree` is how many earlier rules each new rule interacts
 | 172 | M | 158 | 69 | 6 | 7 | 157 | 0.04 | pending_bound: 8 (clerk_limit, half_even, pending, pending_live, rollup, rollup_overdue, split_totals, statement) |
 | 173 | A | 159 | 73 | 9 | 2 | 158 | 0.06 | opening_import: 9 (aliases, carried, carry_frozen, closed, deferred, hold, paste_atomic, status, templates) |
 | 174 | A | 160 | 80 | 2 | 4 | 159 | 0.01 | waiver: 4 (floor, floor_last, fy_numbering, number) |
-| 175 | A | 161 | 66 | 7 | 7 | 160 | 0.04 | transfer_undo: 10 (bindings_follow, fy_numbering, half_even, number, rollup, rollup_overdue, snapshot, split_totals, statement, transfer) |
+| 175 | A | 161 | 67 | 7 | 7 | 160 | 0.04 | transfer_undo: 10 (bindings_follow, fy_numbering, half_even, number, rollup, rollup_overdue, snapshot, split_totals, statement, transfer) |
 | 176 | M | 162 | 75 | 11 | 13 | 161 | 0.07 | late_bound: 14 (business_days, compound_late, floor, floor_last, half_even, late, late_boundary, overdue, rollup, rollup_overdue, snapshot, split_totals, statement, unstate) |
 | 177 | A | 163 | 72 | 4 | 3 | 162 | 0.02 | proof_kinds: 6 (asof, fy_numbering, number, proofs, soft_close, transfer) |
 | 178 | A | 164 | 79 | 7 | 0 | 163 | 0.04 | dashboard: 7 (asof, clerk_limit, hold, overdue, paste_atomic, pending, review) |
-| 179 | A | 165 | 70 | 0 | 6 | 164 | 0.00 | flags: 6 (fy_numbering, number, rollup, rollup_overdue, snapshot, status) |
+| 179 | A | 165 | 70 | 1 | 9 | 164 | 0.01 | flags: 9 (floor, fy_numbering, half_even, imported_open, number, rollup, rollup_overdue, snapshot, status) |
 | 180 | M | 166 | 62 | 16 | 14 | 165 | 0.10 | terms_by_version: 18 (business_days, carried, classic, imported_open, number, overdue, period, period_asof, period_due_by, period_number, person_terms, person_terms_dated, rollup, rollup_overdue, settings_dated, statement, status, terms_fixed) |
 | 181 | A | 167 | 76 | 2 | 3 | 166 | 0.01 | notes: 3 (archive, delegation, viewer) |
-| 182 | A | 168 | 68 | 2 | 7 | 167 | 0.01 | claim_hold: 7 (fy_numbering, hold_stated, number, overdue, period_due_by, period_number, statement) |
+| 182 | A | 168 | 67 | 2 | 7 | 167 | 0.01 | claim_hold: 7 (fy_numbering, hold_stated, number, overdue, period_due_by, period_number, statement) |
 | 183 | A | 169 | 76 | 2 | 0 | 168 | 0.01 | period_lock: 2 (overdue, period_due_by) |
 | 184 | M | 170 | 84 | 6 | 8 | 169 | 0.04 | hold_claimed: 8 (claim_hold, deferred, hold, hold_interval, hold_stated, rollup, rollup_overdue, statement) |
 | 185 | A | 171 | 83 | 7 | 8 | 170 | 0.04 | partial_settle: 9 (floor, fy_numbering, half_even, number, proofs, rollup, rollup_overdue, split, split_totals) |
 | 186 | A | 172 | 60 | 5 | 0 | 171 | 0.03 | quarters: 5 (classic, overdue, period, period_change, period_due_by) |
-| 187 | A | 173 | 77 | 6 | 0 | 172 | 0.03 | cut_history: 6 (crews, crews_pools, cuts, hold_pools, pools, templates) |
-| 188 | M | 174 | 80 | 6 | 5 | 173 | 0.03 | clone_rates: 8 (clone, floor, half_even, parent, rollup, rollup_overdue, split_totals, trim) |
-| 189 | A | 175 | 78 | 5 | 5 | 174 | 0.03 | default_grade: 7 (classic, import_people, rollup, rollup_overdue, split_totals, status, trim) |
+| 187 | A | 173 | 76 | 6 | 0 | 172 | 0.03 | cut_history: 6 (crews, crews_pools, cuts, hold_pools, pools, templates) |
+| 188 | M | 174 | 79 | 6 | 5 | 173 | 0.03 | clone_rates: 8 (clone, floor, half_even, parent, rollup, rollup_overdue, split_totals, trim) |
+| 189 | A | 175 | 79 | 5 | 5 | 174 | 0.03 | default_grade: 7 (classic, import_people, rollup, rollup_overdue, split_totals, status, trim) |
 | 190 | A | 176 | 81 | 8 | 10 | 175 | 0.05 | bulk_void: 12 (classic, fy_numbering, immutable, number, overdue, period_due_by, rollup, rollup_overdue, split_totals, status, void_reasons, void_settled) |
 | 191 | A | 177 | 77 | 5 | 6 | 176 | 0.03 | limit_grade: 7 (clerk_limit, floor, fy_numbering, number, pending, settings_dated, split_totals) |
 | 192 | M | 178 | 87 | 13 | 0 | 177 | 0.07 | name_with_grade: 13 (asof, backing, bulk_grade, contact, crews, grade_dated, names, parent, patron_shares, transfer, tree_names, tree_search, viewer) |
@@ -207,29 +207,29 @@ over the pairs tried; `degree` is how many earlier rules each new rule interacts
 | 197 | A | 182 | 72 | 4 | 0 | 181 | 0.02 | activity: 4 (freeze, half_even, rollup, snapshot) |
 | 198 | A | 183 | 79 | 3 | 0 | 182 | 0.02 | dups: 3 (delete_draft, merge, void_reasons) |
 | 199 | A | 184 | 80 | 4 | 4 | 183 | 0.02 | approver: 6 (clerk_limit, fy_numbering, number, pending, sheet_age, split_totals) |
-| 200 | M | 185 | 82 | 11 | 13 | 184 | 0.06 | hold_except_cuts: 16 (claim_hold, floor, half_even, hold, hold_claimed, hold_stated, overdue, period, review, rollup, rollup_overdue, sheet_age, snapshot, split_totals, statement, trim) |
+| 200 | M | 185 | 81 | 11 | 13 | 184 | 0.06 | hold_except_cuts: 16 (claim_hold, floor, half_even, hold, hold_claimed, hold_stated, overdue, period, review, rollup, rollup_overdue, sheet_age, snapshot, split_totals, statement, trim) |
 | 201 | A | 186 | 82 | 10 | 0 | 185 | 0.05 | consolidated_grades: 10 (bulk_retire, consolidated, imported_open, names, parent, proofs, retire, status, templates_claim, tree_names) |
 | 202 | A | 187 | 84 | 2 | 0 | 186 | 0.01 | snapshot_compare: 2 (hold_except_cuts, snapshot) |
 | 203 | A | 188 | 69 | 4 | 2 | 187 | 0.02 | plan_pause: 4 (asof, monthly_plans, plans, status) |
 | 204 | M | 189 | 90 | 2 | 0 | 188 | 0.01 | trim_consolidated: 2 (consolidated, parent) |
 | 205 | A | 190 | 76 | 4 | 2 | 189 | 0.02 | plan_history: 4 (asof, monthly_plans, plans, status) |
 | 206 | A | 191 | 77 | 2 | 0 | 190 | 0.01 | restricted: 2 (crews, name_with_grade) |
-| 207 | A | 192 | 95 | 6 | 3 | 191 | 0.03 | rollover: 6 (carried, fiscal, floor, opening_import, period, templates) |
-| 208 | M | 193 | 84 | 9 | 10 | 192 | 0.05 | number_on_settle: 11 (asof, clerk_limit, floor, fy_numbering, immutable, number, pending, period_number, perms, reassign_renumbers, split) |
+| 207 | A | 192 | 94 | 6 | 3 | 191 | 0.03 | rollover: 6 (carried, fiscal, floor, opening_import, period, templates) |
+| 208 | M | 193 | 83 | 8 | 9 | 192 | 0.04 | number_on_settle: 10 (asof, clerk_limit, floor, fy_numbering, immutable, number, pending, period_number, reassign_renumbers, split) |
 | 209 | A | 194 | 77 | 13 | 0 | 193 | 0.07 | score: 13 (asof, bulk_reassign, correction, import_people, names, number, overdue, parent, restricted, terms_fixed, transfer, tree_names, viewer) |
 | 210 | A | 195 | 79 | 7 | 0 | 194 | 0.04 | bands: 7 (asof, contact, names, overdue, parent, retire, tree_names) |
 | 211 | A | 196 | 88 | 0 | 2 | 195 | 0.00 | score_snapshot: 2 (freeze, overdue) |
-| 212 | M | 197 | 87 | 3 | 0 | 196 | 0.02 | score_no_corrections: 3 (correction, number, score) |
+| 212 | M | 197 | 88 | 3 | 0 | 196 | 0.02 | score_no_corrections: 3 (correction, number, score) |
 | 213 | A | 198 | 87 | 6 | 3 | 197 | 0.03 | plan_tree: 6 (parent, plan_history, plan_pause, plan_preview, plans, status) |
 | 214 | A | 199 | 91 | 1 | 4 | 198 | 0.01 | max_open: 4 (number_on_settle, rollup, rollup_overdue, status) |
 | 215 | A | 200 | 81 | 2 | 0 | 199 | 0.01 | compare: 2 (floor, half_even) |
 | 216 | M | 201 | 74 | 5 | 0 | 200 | 0.03 | cuts_freeze: 5 (closed, cut_history, cuts, pools, steward_reopen) |
 | 217 | A | 202 | 83 | 7 | 13 | 201 | 0.03 | shared: 14 (asof, delegation, entry_date, freeze, half_even, hold_except_cuts, lines, number_on_settle, rollup, rollup_overdue, status, templates_claim, trim, viewer) |
-| 218 | A | 203 | 93 | 2 | 2 | 202 | 0.01 | review_assign: 2 (delegation, review) |
+| 218 | A | 203 | 94 | 2 | 2 | 202 | 0.01 | review_assign: 2 (delegation, review) |
 | 219 | A | 204 | 87 | 6 | 4 | 203 | 0.03 | rollover_undo: 6 (carried, fiscal, opening_import, period, rollover, templates) |
 | 220 | M | 205 | 89 | 4 | 4 | 204 | 0.02 | plan_retro: 4 (delete_draft, plan_history, plans, status) |
 | 221 | A | 206 | 76 | 4 | 0 | 205 | 0.02 | watch_summary: 4 (cap, hold_except_cuts, notify, status) |
-| 222 | A | 207 | 97 | 4 | 0 | 206 | 0.02 | dash_tree: 4 (dashboard, parent, review, terms_fixed) |
+| 222 | A | 207 | 96 | 4 | 0 | 206 | 0.02 | dash_tree: 4 (dashboard, parent, review, terms_fixed) |
 | 223 | A | 208 | 86 | 5 | 5 | 207 | 0.02 | grade_retire: 7 (default_grade, import_people, inline_grade, name_with_grade, rollup, rollup_overdue, status) |
 | 224 | M | 209 | 87 | 5 | 7 | 208 | 0.02 | cap_cuts: 7 (cap, cuts, pool_dated, pools, rollup, rollup_overdue, status) |
 | 225 | A | 210 | 79 | 6 | 6 | 209 | 0.03 | grade_merge: 9 (classic, grade_dated, half_even, rollup, rollup_overdue, sheet_age, snapshot, split_totals, trim) |
@@ -249,7 +249,7 @@ over the pairs tried; `degree` is how many earlier rules each new rule interacts
 | 239 | A | 222 | 89 | 12 | 0 | 221 | 0.05 | period_count: 12 (asof, auto_close, business_days, closed, fiscal, overdue, period, period_due_by, person_terms, templates, terms_by_version, terms_fixed) |
 | 240 | M | 223 | 89 | 4 | 6 | 222 | 0.02 | shared_per_holder: 6 (half_even, rollup, rollup_overdue, shared, status, trim) |
 | 241 | A | 224 | 93 | 3 | 0 | 223 | 0.01 | asof_roles: 3 (asof, restricted, viewer) |
-| 242 | A | 225 | 97 | 20 | 0 | 224 | 0.09 | person_timeline: 20 (asof, bulk_settle, bulk_void, conflict, correction_limit, delete_draft, grade_dated, hold_interval, imported_open, inline_grade, lines, names, overdue, parent, period_due_by, plans, split, tree_names, unretire, viewer) |
+| 242 | A | 225 | 97 | 19 | 0 | 224 | 0.08 | person_timeline: 19 (asof, bulk_settle, bulk_void, conflict, correction_limit, delete_draft, grade_dated, hold_interval, imported_open, lines, names, overdue, parent, period_due_by, plans, split, tree_names, unretire, viewer) |
 | 243 | A | 225 | 105 | | | | | |
 | 244 | M | 226 | 97 | 11 | 0 | 225 | 0.05 | trim_more: 11 (asof, asof_tree, consolidated, crews, crews_pools, cut_rows, cuts, parent, pools, split_totals, trim) |
 | 245 | A | 227 | 100 | 5 | 5 | 226 | 0.02 | rate_withdraw: 7 (half_even, rate_dated, rate_versions, rollup, rollup_overdue, sheet_age, split_totals) |

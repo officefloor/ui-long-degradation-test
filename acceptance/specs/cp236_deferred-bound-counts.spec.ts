@@ -1784,7 +1784,7 @@ test.describe("deferred bound counts", () => {
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-score")).toHaveText("0");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-band")).toHaveText("MID");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-2026-02-due-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-2026-03-due-total")).toHaveText("1.00");
+    await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-2026-03-due-total")).toHaveText("6.00");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-2026-04-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-2026-02-carried")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-2026-03-carried")).toHaveText("0.00");
@@ -2049,7 +2049,7 @@ test.describe("deferred bound counts", () => {
     await expect(pg_wes.getByTestId("dash-overdue-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("note-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-generated")).toHaveText("1");
-    await expect(pg_wes.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-next-dates")).toHaveText("2026-04-15");
+    await expect(pg_wes.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-next-dates")).toHaveText("");
     await expect(pg_wes.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-paused")).toHaveText("yes");
     await expect(pg_wes.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-change-line")).toHaveText([]);
     await ui.expectAudit(sheet, [

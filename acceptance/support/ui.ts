@@ -354,15 +354,18 @@ export async function editSave(page: Page, f: PersonFields, shows?: Shows): Prom
   const want = typeof shows === 'string' ? { grade: shows } : (shows ?? {});
   const grade = want.grade ?? f.grade;                       // the grade the row shows once saved
   const terms = want.terms ?? f.terms;                       // the terms in force the row shows
-  await fillPersonForm(page, f);
-  await page.getByTestId('person-form-submit').click();
   const r = row(page, id);
-  return until(page, async () => {
+  const shows_ = async () => {
     if (f.name !== undefined && plainName(await shown(r.getByTestId('person-name'))) !== f.name.trim()) return false;
     if (grade !== undefined && await shown(r.getByTestId('person-grade')) !== grade) return false;
     if (terms !== undefined && await shown(r.getByTestId('person-terms')) !== terms) return false;
     return !(await page.getByTestId('person-form-error').isVisible().catch(() => false));
-  }, page.getByTestId('person-form-error'), 'save person');
+  };
+  // a save the row cannot show (the values it checks are already there) is judged by its error
+  const already = await shows_();
+  await fillPersonForm(page, f);
+  await page.getByTestId('person-form-submit').click();
+  return until(page, shows_, page.getByTestId('person-form-error'), 'save person', already);
 }
 
 export async function editPerson(page: Page, personId: string, f: PersonFields, shows?: Shows): Promise<boolean> {
@@ -772,12 +775,23 @@ export async function bulkRedate(page: Page, claimIds: string[], date: string): 
 
 /** Paste lines of claims into the paste box: how many were added, or null when refused. */
 export async function pasteClaims(page: Page, text: string): Promise<number | null> {
+  // A paste that only updates DRAFTs in place adds no row: the count it shows is the
+  // result, judged against the value before the click as countAfter judges it.
+  const cell = page.getByTestId('paste-added');
   const before = await claimRows(page).count();
+  const was = (await cell.count()) > 0 ? await shown(cell) : '';
   await page.getByTestId('paste-claims').fill(text);
   await page.getByTestId('paste-submit').click();
-  const ok = await until(page, async () => (await claimRows(page).count()) > before,
+  let cleared = false;
+  const counted = async () => {
+    if ((await cell.count()) === 0) return false;
+    const now = await shown(cell);
+    if (now === '') { cleared = true; return false; }
+    return now !== was || was === '' || cleared;
+  };
+  const ok = await until(page, async () => (await counted()) || (await claimRows(page).count()) > before,
     page.getByTestId('paste-error'), 'paste claims');
-  return ok ? Number(await shown(page.getByTestId('paste-added'))) : null;
+  return ok ? Number(await shown(cell)) : null;
 }
 
 /** Edit a claim through its edit button and the claim form; true when the row shows the change. */
@@ -918,7 +932,7 @@ export async function ratePreview(page: Page, grade: string, pct: string): Promi
 }
 
 export async function claimEditCancel(page: Page, claimId: string): Promise<void> {
-  await claimRow(page, claimId).getByTestId('claim-cancel').click();
+  await cancelOpenEditor(claimRow(page, claimId));
 }
 
 /** open | settle | void | approve | reject(reason) | void(reason): true when the status changed.

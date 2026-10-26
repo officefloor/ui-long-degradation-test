@@ -946,7 +946,7 @@ test.describe("bulk redate", () => {
     await expect(pg_uma.getByTestId("person-row-" + p_eve).getByTestId("person-claimed")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("person-row-" + p_eve).getByTestId("person-due-total")).toHaveText("n/a");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-claimed")).toHaveText("0.00");
-    await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-due-total")).toHaveText("0.00");
+    await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-due-total")).toHaveText("n/a");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-due")).toHaveText("n/a");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-status")).toHaveText("OPEN");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-stated")).toHaveText("no");
@@ -1250,12 +1250,12 @@ test.describe("bulk redate", () => {
       `PERIOD_SOFT_CLOSED sheet=${sheet} by=uma period=P1 total=0.00`,
       `PERSON_EDITED sheet=${sheet} by=uma name=Eve grade=C`,
       `ROLLUP sheet=${sheet} by=uma person=Eve claimed=0.00 due-total=n/a overdue-total=0.00`,
-      `PERSON_EDITED sheet=${sheet} by=uma name=Fay grade=A`,
+      `PERSON_EDITED sheet=${sheet} by=uma name=Fay grade=C`,
+      `ROLLUP sheet=${sheet} by=uma person=Fay claimed=0.00 due-total=n/a overdue-total=0.00`,
       `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=20.00 date=2026-03-20 number=X-1`,
       `CLAIM_DEFERRED sheet=${sheet} by=uma person=Fay amount=20.00 date=2026-03-20 number=X-1 until=2026-05-14`,
       `STATEMENT sheet=${sheet} by=uma name=Fay due-total=0.00 claims=0 asof=2026-03-20`,
       `RATE_SET sheet=${sheet} by=uma grade=A rate=12.50 from=2026-03-16 to=2026-03-25`,
-      `ROLLUP sheet=${sheet} by=uma person=Fay claimed=0.00 due-total=n/a overdue-total=0.00`,
       `PERSON_EDITED sheet=${sheet} by=uma name=Eve grade=B`,
       `ROLLUP sheet=${sheet} by=uma person=Eve claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `PERSON_EDITED sheet=${sheet} by=uma name=Fay grade=B`,

@@ -177,7 +177,7 @@ test.describe("imported claims open", () => {
     expect(await ui.claimAction(pg_wes, c_ada_0, "open")).toBe(true);
     expect(await ui.periodAction(pg_wes, "P2", "close")).toBe(true);
     expect(await ui.watch(pg_wes, p_ada, true)).toBe(true);
-    expect(await ui.addProof(pg_wes, c_ada_0)).toBe(true);
+    expect(await ui.addProof(pg_wes, c_ada_0)).toBe(false);
     expect(await ui.statement(pg_wes, p_ada)).toBe(true);
     const pg_vic = await ui.userPage(browser, "vic", sheet);
     expect(await ui.claimAction(pg_vic, c_ada_0, "settle")).toBe(false);
@@ -353,7 +353,7 @@ test.describe("imported claims open", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by uma on 2026-03-20 due=2.00", "OPEN by wes on 2026-03-20 due=2.00"]);
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-deferred")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-deferred-until")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs")).toHaveText("1");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs")).toHaveText("0");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-split-from")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-late-entry")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-reminded")).toHaveText("");
@@ -446,7 +446,6 @@ test.describe("imported claims open", () => {
       `ALERT sheet=${sheet} by=wes name=Ada due-total=2.00`,
       `PERIOD_CLOSED sheet=${sheet} by=wes period=P2 total=2.00`,
       `PERSON_WATCHED sheet=${sheet} by=wes name=Ada`,
-      `CLAIM_PROOF_ADDED sheet=${sheet} by=wes person=Ada amount=20.00 date=2026-02-25 proofs=1`,
       `STATEMENT sheet=${sheet} by=wes name=Ada due-total=2.00 claims=1`,
       `PERSON_EDITED sheet=${sheet} by=vic name=Ada grade=A`,
       `COMMENT_ADDED sheet=${sheet} by=vic person=Ada amount=20.00 date=2026-02-25 text=ok`,
@@ -589,7 +588,7 @@ test.describe("imported claims open", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by uma on 2026-03-20 due=2.00", "OPEN by wes on 2026-03-20 due=2.00"]);
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-deferred")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-deferred-until")).toHaveText("");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs")).toHaveText("1");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs")).toHaveText("0");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-split-from")).toHaveText("");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-late-entry")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-reminded")).toHaveText("");
@@ -682,7 +681,6 @@ test.describe("imported claims open", () => {
       `ALERT sheet=${sheet} by=wes name=Ada due-total=2.00`,
       `PERIOD_CLOSED sheet=${sheet} by=wes period=P2 total=2.00`,
       `PERSON_WATCHED sheet=${sheet} by=wes name=Ada`,
-      `CLAIM_PROOF_ADDED sheet=${sheet} by=wes person=Ada amount=20.00 date=2026-02-25 proofs=1`,
       `STATEMENT sheet=${sheet} by=wes name=Ada due-total=2.00 claims=1`,
       `PERSON_EDITED sheet=${sheet} by=vic name=Ada grade=A`,
       `COMMENT_ADDED sheet=${sheet} by=vic person=Ada amount=20.00 date=2026-02-25 text=ok`,
@@ -1142,8 +1140,6 @@ test.describe("imported claims open", () => {
     await expect(pg_vic.getByTestId("tag-b-due-total")).toHaveText("1.50");
     await expect(pg_vic.getByTestId("month-2026-02-due-total")).toHaveText("1.00");
     await expect(pg_vic.getByTestId("month-2026-03-due-total")).toHaveText("2.50");
-    await expect(pg_vic.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-generated")).toHaveText("0");
-    await expect(pg_vic.getByTestId("plan-row-" + pl_cam_1).getByTestId("plan-next-dates")).toHaveText("2026-04-01");
     await ui.expectAudit(sheet, [
       `ROLE_SET sheet=${sheet} by=uma user=vic role=steward`,
       `SETTING_CHANGED sheet=${sheet} by=uma key=terms value=10`,

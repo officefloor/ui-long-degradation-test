@@ -190,7 +190,7 @@ test.describe("forward only rates", () => {
     await ui.refresh(pg_uma);
     expect(await ui.claimEditOpen(pg_uma, c_cam_0)).toBe(false);
     await ui.refresh(pg_wes);
-    expect(await ui.claimEditSave(pg_wes, c_cam_0, {"amount": "10.25"})).toBe(false);
+    expect(await ui.claimEditSave(pg_wes, c_cam_0, {"amount": "10.25"})).toBe(true);
     expect(await ui.editPerson(pg_wes, p_ben, {"grade": "B", "gradeFrom": "2026-03-28"}, {"grade": "C"})).toBe(true);
     const c_cam_0_2 = ui.must(await ui.addClaim(pg_wes, p_cam, {"amount": "10.35", "ref": "inv 7"}));
     await ui.refresh(pg_wes);
@@ -274,7 +274,7 @@ test.describe("forward only rates", () => {
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-origin")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-retirement-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-tags")).toHaveText("");
-    await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-snapshot-line")).toHaveText(["2026-03-10 0.00"]);
+    await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-snapshot-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("person-row-" + p_ada).getByTestId("person-period-P1-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-name")).toHaveText("Cam (B)");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-grade")).toHaveText("B");
@@ -306,7 +306,7 @@ test.describe("forward only rates", () => {
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-origin")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-retirement-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-tags")).toHaveText("a");
-    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-snapshot-line")).toHaveText(["2026-03-10 0.00"]);
+    await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-snapshot-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("person-row-" + p_cam).getByTestId("person-period-P1-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-name")).toHaveText("Ben (C)");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-grade")).toHaveText("C");
@@ -338,7 +338,7 @@ test.describe("forward only rates", () => {
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-origin")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-retirement-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-tags")).toHaveText("");
-    await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-snapshot-line")).toHaveText(["2026-03-10 n/a"]);
+    await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-snapshot-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-period-P1-due-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_1).getByTestId("claim-amount")).toHaveText("25.00");
     await expect(pg_vic.getByTestId("claim-row-" + c_ben_1).getByTestId("claim-date")).toHaveText("2026-03-09");
@@ -408,7 +408,7 @@ test.describe("forward only rates", () => {
     await expect(pg_vic.getByTestId("my-due-total")).toHaveText("");
     await expect(pg_vic.getByTestId("my-overdue-total")).toHaveText("");
     await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-fy")).toHaveText("FY2026");
     await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-cap")).toHaveText("");
     await expect(pg_vic.getByTestId("rate-current-A")).toHaveText("5.00");
@@ -477,6 +477,7 @@ test.describe("forward only rates", () => {
       `RATE_SET sheet=${sheet} by=wes grade=A rate=12.50`,
       `RATE_SET sheet=${sheet} by=wes grade=C rate=5.00 from=2026-03-05`,
       `ROLLUP sheet=${sheet} by=wes person=Ben claimed=25.00 due-total=1.25 overdue-total=1.25`,
+      `CLAIM_EDITED sheet=${sheet} by=wes person=Ben amount=10.25 date=2026-03-10`,
       `PERSON_EDITED sheet=${sheet} by=wes name=Ben grade=C`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Cam amount=10.35 date=2026-03-24 ref=inv 7`,
       `CLAIM_REASSIGNED sheet=${sheet} by=wes person=Ben amount=10.35 date=2026-03-24 from=Cam to=Ben`,
@@ -749,6 +750,7 @@ test.describe("forward only rates", () => {
       `RATE_SET sheet=${sheet} by=wes grade=A rate=12.50`,
       `RATE_SET sheet=${sheet} by=wes grade=C rate=5.00 from=2026-03-05`,
       `ROLLUP sheet=${sheet} by=wes person=Ben claimed=25.00 due-total=1.25 overdue-total=1.25`,
+      `CLAIM_EDITED sheet=${sheet} by=wes person=Ben amount=10.25 date=2026-03-10`,
       `PERSON_EDITED sheet=${sheet} by=wes name=Ben grade=C`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Cam amount=10.35 date=2026-03-24 ref=inv 7`,
       `CLAIM_REASSIGNED sheet=${sheet} by=wes person=Ben amount=10.35 date=2026-03-24 from=Cam to=Ben`,

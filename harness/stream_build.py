@@ -97,6 +97,7 @@ class Renderer:
         self.lines: list[str] = []
         self.pages: dict[str, str] = {}
         self.raced: dict[str, list[str]] = {}   # claim var -> the numbers a concurrent open may give it
+        self.editor: dict[str, int] = {}        # user -> seq of the claim whose editor they have open
         self.pg = ""
         self.vars: set[str] = set()
 
@@ -205,8 +206,10 @@ class Renderer:
         """The current user's page loads another sheet of the family (`""` is the test's own)."""
         sid = SHEET_TOKEN + (f"-{suffix}" if suffix else "")
         self.emit(f"await ui.loadSheet({self.pg}, {self.sheet_expr(sid)});")
-        self.page_sheet[self.m.user] = sid
+        user = self.m.user
+        self.page_sheet[user] = sid
         self.m = self.main.sibling(sid)
+        self.m.user = user          # sibling() carries the main sheet's user, not this page's
         self.bind_rows()
 
     def s_today(self, d: str) -> None:
@@ -425,18 +428,33 @@ class Renderer:
     def s_claim_edit_open(self, name, idx) -> None:
         cv = self.cvar(name, idx)
         ok = self.attempt(self.m.claim_edit_open, name, idx)
+        if ok:
+            self.editor[self.m.user] = self.m.claim(name, idx).seq
         self.expect_ok(f"ui.claimEditOpen({self.pg}, {cv})", ok)
 
+    def _editor_open(self, name, idx) -> bool:
+        """Whether the current user has this claim's editor open. A script fixed at an early
+        checkpoint may save or cancel an editor that a later rule refused to open (a pasted claim
+        arrives OPEN from cp152): there is then no editor on the screen to act on, and the step is
+        dropped, as a step on a hidden row is."""
+        return self.editor.get(self.m.user) == self.m.claim(name, idx).seq
+
     def s_claim_edit_save(self, name, idx, fields) -> None:
+        if not self._editor_open(name, idx):
+            return
         cv = self.cvar(name, idx)
         ok = self.attempt(self.m.edit_claim, name, idx, fields)
         if ok:
             self.m.locks.pop(self.m.claim(name, idx).seq, None)
+            self.editor.pop(self.m.user, None)   # a refused save leaves the editor open
         self.expect_ok(f"ui.claimEditSave({self.pg}, {cv}, {ts(fields)})", ok)
 
     def s_claim_edit_cancel(self, name, idx) -> None:
+        if not self._editor_open(name, idx):
+            return
         cv = self.cvar(name, idx)
         self.m.claim_edit_cancel(name, idx)
+        self.editor.pop(self.m.user, None)
         self.emit(f"await ui.claimEditCancel({self.pg}, {cv});")
 
     def _action(self, name, idx, action, fn, *extra) -> None:

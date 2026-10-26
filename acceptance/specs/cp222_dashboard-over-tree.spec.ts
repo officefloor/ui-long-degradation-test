@@ -45,7 +45,7 @@ test.describe("dashboard over tree", () => {
     expect(await ui.claimAction(pg_uma, c_cy_1, "open")).toBe(true);
     await ui.refresh(pg_wes);
     await ui.loadSheet(pg_wes, `${sheet}-c1`);
-    expect(await ui.claimAction(pg_wes, c_cy_0, "settle")).toBe(false);
+    expect(await ui.claimAction(pg_wes, c_cy_0, "settle")).toBe(true);
     await ui.setToday(pg_wes, "2026-03-20");
     await ui.loadSheet(pg_wes, sheet);
     const pg_vic = await ui.userPage(browser, "vic", sheet);
@@ -80,8 +80,9 @@ test.describe("dashboard over tree", () => {
       `SETTING_CHANGED sheet=${sheet}-c1 by=uma key=terms value=5`,
       `CLAIM_ADDED sheet=${sheet}-c1 by=uma person=Cy amount=40.00 date=2026-03-10`,
       `CLAIM_REVIEW sheet=${sheet}-c1 by=uma person=Cy amount=40.00 date=2026-03-10`,
-      `SNAPSHOT sheet=${sheet}-c1 by=uma name=Cy due-total=1.00`,
-      `SNAPSHOT sheet=${sheet}-c1 by=uma name=Di due-total=4.00`
+      `CLAIM_SETTLED sheet=${sheet}-c1 by=wes person=Cy amount=10.00 date=2026-03-10 number=FY2026-1 due=1.00`,
+      `SNAPSHOT sheet=${sheet}-c1 by=wes name=Cy due-total=1.00`,
+      `SNAPSHOT sheet=${sheet}-c1 by=wes name=Di due-total=4.00`
     ]);
   });
   test("dashboard over tree scenario 1", { tag: '@functionality' }, async ({ browser }) => {
@@ -448,7 +449,7 @@ test.describe("dashboard over tree", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-lines-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-review-late")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-waived")).toHaveText("no");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-proofs-receipt")).toHaveText("0");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-proofs-receipt")).toHaveText("1");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-proofs-photo")).toHaveText("0");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-held")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_1).getByTestId("claim-shares")).toHaveText("");
@@ -479,7 +480,7 @@ test.describe("dashboard over tree", () => {
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-lines-line")).toHaveText([]);
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-review-late")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-waived")).toHaveText("no");
-    await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs-receipt")).toHaveText("0");
+    await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs-receipt")).toHaveText("1");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs-photo")).toHaveText("0");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-held")).toHaveText("no");
     await expect(pg_vic.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-shares")).toHaveText("");
@@ -1431,7 +1432,7 @@ test.describe("dashboard over tree", () => {
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-origin")).toHaveText("");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-retirement-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-tags")).toHaveText("");
-    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-snapshot-line")).toHaveText(["2026-03-10 0.00"]);
+    await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-snapshot-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-statement-line-line")).toHaveText(["2026-03-10 0.00"]);
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-flag-shown")).toHaveText("");
     await expect(pg_wes.getByTestId("person-row-" + p_ada).getByTestId("person-approver")).toHaveText("");
@@ -1531,7 +1532,7 @@ test.describe("dashboard over tree", () => {
     await expect(pg_wes.getByTestId("person-row-" + p_ben).getByTestId("person-origin")).toHaveText("");
     await expect(pg_wes.getByTestId("person-row-" + p_ben).getByTestId("person-retirement-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("person-row-" + p_ben).getByTestId("person-tags")).toHaveText("");
-    await expect(pg_wes.getByTestId("person-row-" + p_ben).getByTestId("person-snapshot-line")).toHaveText(["2026-03-10 1.83"]);
+    await expect(pg_wes.getByTestId("person-row-" + p_ben).getByTestId("person-snapshot-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("person-row-" + p_ben).getByTestId("person-statement-line-line")).toHaveText([]);
     await expect(pg_wes.getByTestId("person-row-" + p_ben).getByTestId("person-flag-shown")).toHaveText("");
     await expect(pg_wes.getByTestId("person-row-" + p_ben).getByTestId("person-approver")).toHaveText("");
@@ -1689,7 +1690,7 @@ test.describe("dashboard over tree", () => {
     await expect(pg_wes.getByTestId("my-reviews-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("watched-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("0.00");
-    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-fy")).toHaveText("FY2026");
     await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-cap")).toHaveText("");
     await expect(pg_wes.getByTestId("period-row-P1").getByTestId("period-locked")).toHaveText("no");

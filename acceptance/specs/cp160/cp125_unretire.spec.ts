@@ -180,12 +180,9 @@ test.describe("unretire", () => {
     const pg_vic = await ui.userPage(browser, "vic", sheet);
     expect(await ui.claimEditOpen(pg_vic, c_ben_0)).toBe(false);
     await ui.refresh(pg_uma);
-    expect(await ui.claimEditSave(pg_uma, c_ben_0, {"amount": "10.35"})).toBe(false);
     expect(await ui.claimEditOpen(pg_uma, c_ben_0)).toBe(false);
     const pg_wes = await ui.userPage(browser, "wes", sheet);
     expect(await ui.claimEditOpen(pg_wes, c_ben_0)).toBe(false);
-    await ui.refresh(pg_uma);
-    expect(await ui.claimEditSave(pg_uma, c_ben_0, {"amount": "4.00"})).toBe(false);
     await ui.refresh(pg_uma);
     await expect(pg_uma.getByTestId("person-row-" + p_ben).getByTestId("person-claimed")).toHaveText("10.25");
     await expect(pg_uma.getByTestId("person-row-" + p_ben).getByTestId("person-due-total")).toHaveText("0.00");
@@ -884,9 +881,9 @@ test.describe("unretire", () => {
     await expect(pg_vic.getByTestId("header-due-total")).toHaveText("2.00");
     await expect(pg_vic.getByTestId("header-overdue-total")).toHaveText("0.00");
     await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("0.00");
-    await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_vic.getByTestId("period-row-P1").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_vic.getByTestId("period-row-P2").getByTestId("period-due-total")).toHaveText("4.00");
-    await expect(pg_vic.getByTestId("period-row-P2").getByTestId("period-closed")).toHaveText("yes");
+    await expect(pg_vic.getByTestId("period-row-P2").getByTestId("period-closed")).toHaveText("no");
     await expect(pg_vic.getByTestId("rate-current-A")).toHaveText("20.00");
     await expect(pg_vic.getByTestId("rate-current-B")).toHaveText("5.00");
     await expect(pg_vic.getByTestId("rate-current-C")).toHaveText("n/a");

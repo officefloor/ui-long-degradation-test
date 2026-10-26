@@ -736,7 +736,7 @@ test.describe("bulk grade", () => {
     expect(await ui.addClaim(pg_uma, p_ada, {"amount": "0.40", "date": "2026-03-05"})).toBeNull();
     expect(await ui.addPatron(pg_uma, p_ben, "Cam")).toBe(false);
     expect(await ui.claimAction(pg_uma, c_cam_0, "open")).toBe(false);
-    expect(await ui.addProof(pg_uma, c_ada_0)).toBe(true);
+    expect(await ui.addProof(pg_uma, c_ada_0)).toBe(false);
     expect(await ui.retire(pg_uma, p_cam, "2026-03-09")).toBe(true);
     await ui.showRetired(pg_uma, true);
     expect(await ui.addClaim(pg_uma, p_cam, {"amount": "0.40"})).toBeNull();
@@ -825,7 +825,6 @@ test.describe("bulk grade", () => {
       `ROLLUP sheet=${sheet} by=uma person=Ada claimed=0.00 due-total=n/a overdue-total=0.00`,
       `PATRON_ADDED sheet=${sheet} by=uma name=Ben patron=Cam`,
       `STATEMENT sheet=${sheet} by=uma name=Cam due-total=0.00 claims=0`,
-      `CLAIM_PROOF_ADDED sheet=${sheet} by=uma person=Ada amount=10.25 date=2026-03-10 proofs=1`,
       `PERSON_RETIRED sheet=${sheet} by=uma name=Cam from=2026-03-09`,
       `PERSON_HELD sheet=${sheet} by=wes name=Ada from=2026-03-09`,
       `PERSON_RETIRED sheet=${sheet} by=wes name=Ben from=2026-03-05`
@@ -924,7 +923,7 @@ test.describe("bulk grade", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-log-line")).toHaveText(["DRAFT by uma on 2026-03-10 due=1.00"]);
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-deferred")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-deferred-until")).toHaveText("");
-    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs")).toHaveText("1");
+    await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-proofs")).toHaveText("0");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-split-from")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_ada_0).getByTestId("claim-late-entry")).toHaveText("no");
     await expect(pg_wes.getByTestId("rollup-claimed-total")).toHaveText("0.00");
@@ -984,7 +983,6 @@ test.describe("bulk grade", () => {
       `ROLLUP sheet=${sheet} by=uma person=Ada claimed=0.00 due-total=n/a overdue-total=0.00`,
       `PATRON_ADDED sheet=${sheet} by=uma name=Ben patron=Cam`,
       `STATEMENT sheet=${sheet} by=uma name=Cam due-total=0.00 claims=0`,
-      `CLAIM_PROOF_ADDED sheet=${sheet} by=uma person=Ada amount=10.25 date=2026-03-10 proofs=1`,
       `PERSON_RETIRED sheet=${sheet} by=uma name=Cam from=2026-03-09`,
       `PERSON_HELD sheet=${sheet} by=wes name=Ada from=2026-03-09`,
       `PERSON_RETIRED sheet=${sheet} by=wes name=Ben from=2026-03-05`

@@ -883,7 +883,6 @@ test.describe("shared claims", () => {
     await ui.refresh(pg_wes);
     expect(await ui.claimEditOpen(pg_wes, c_cam_1)).toBe(true);
     await ui.refresh(pg_vic);
-    expect(await ui.claimEditSave(pg_vic, c_cam_1, {"amount": "0.04"})).toBe(false);
     expect(await ui.setRate(pg_vic, {"grade": "C", "pct": "12.50"})).toBe(false);
     expect(await ui.snapshotCompare(pg_vic, "2026-04-05", "2026-03-20")).toEqual(["Ada 0.00", "Cam 0.00"]);
     await ui.refresh(pg_wes);

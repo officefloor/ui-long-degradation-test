@@ -519,7 +519,6 @@ test.describe("period comparison", () => {
     const pg_vic = await ui.userPage(browser, "vic", sheet);
     expect(await ui.claimEditOpen(pg_vic, c_ben_0)).toBe(false);
     await ui.refresh(pg_wes);
-    expect(await ui.claimEditSave(pg_wes, c_ben_0, {"amount": "25.00"})).toBe(false);
     expect(await ui.watch(pg_wes, p_ben, true)).toBe(true);
     expect(await ui.addAlias(pg_wes, p_ben, "Bee")).toBe(true);
     expect(await ui.claimAction(pg_wes, c_ben_0, "open")).toBe(false);

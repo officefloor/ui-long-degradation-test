@@ -16,7 +16,7 @@ test.describe("grade retire", () => {
     expect(await ui.retireGrade(pg_uma, "D")).toBe(false);
     expect(await ui.addPerson(pg_uma, {"name": "Cam", "grade": "B"})).toBeNull();
     expect(await ui.editPerson(pg_uma, p_ada, {"grade": "B"})).toBe(false);
-    expect(await ui.editPerson(pg_uma, p_ben, {"grade": "B"})).toBe(false);
+    expect(await ui.editPerson(pg_uma, p_ben, {"grade": "B"})).toBe(true);
     expect(await ui.importPeople(pg_uma, "Dot,B")).toBeNull();
     await ui.setSetting(pg_uma, "default-grade", "B");
     const c_eve_0 = ui.must(await ui.quickAdd(pg_uma, {"name": "Eve", "amount": "1.00"}));
@@ -59,6 +59,7 @@ test.describe("grade retire", () => {
       `PERSON_ADDED sheet=${sheet} by=uma name=Ben grade=B`,
       `ROLLUP sheet=${sheet} by=uma person=Ben claimed=0.00 due-total=0.00 overdue-total=0.00`,
       `GRADE_RETIRED sheet=${sheet} by=uma grade=B`,
+      `PERSON_EDITED sheet=${sheet} by=uma name=Ben grade=B`,
       `SETTING_CHANGED sheet=${sheet} by=uma key=default-grade value=B`,
       `PERSON_ADDED sheet=${sheet} by=uma name=Eve grade=A`,
       `ROLLUP sheet=${sheet} by=uma person=Eve claimed=0.00 due-total=0.00 overdue-total=0.00`,

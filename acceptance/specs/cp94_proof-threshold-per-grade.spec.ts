@@ -638,7 +638,7 @@ test.describe("proof threshold per grade", () => {
     await expect(pg_uma.getByTestId("header-overdue-total")).toHaveText("0.00");
     expect(await ui.pasteClaims(pg_uma, "Ben,10.35,2026-03-09,a, b\nCam,10.25,2026-02-10,paste")).toBeNull();
     const c_cam_0 = ui.must(await ui.addClaim(pg_uma, p_cam, {"amount": "12.50", "date": "2026-03-28", "note": "n"}));
-    expect(await ui.editClaim(pg_uma, c_cam_0, {"date": "2026-02-25"})).toBe(false);
+    expect(await ui.editClaim(pg_uma, c_cam_0, {"date": "2026-02-25"})).toBe(true);
     await ui.showRetired(pg_uma, true);
     expect(await ui.addClaim(pg_uma, p_ada, {"amount": "20.00", "note": "n"})).toBeNull();
     await ui.setToday(pg_uma, "2026-05-11");
@@ -741,6 +741,7 @@ test.describe("proof threshold per grade", () => {
       `RATE_SET sheet=${sheet} by=uma grade=C rate=7.50`,
       `PERSON_RETIRED sheet=${sheet} by=uma name=Ada from=2026-03-09`,
       `CLAIM_ADDED sheet=${sheet} by=uma person=Cam amount=12.50 date=2026-03-28`,
+      `CLAIM_EDITED sheet=${sheet} by=uma person=Cam amount=12.50 date=2026-02-25`,
       `SNAPSHOT sheet=${sheet} by=uma name=Cam due-total=0.00`,
       `SNAPSHOT sheet=${sheet} by=uma name=Ada due-total=0.00`,
       `SNAPSHOT sheet=${sheet} by=uma name=Ben due-total=0.00`,
@@ -780,7 +781,7 @@ test.describe("proof threshold per grade", () => {
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-P1-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("person-row-" + p_cam).getByTestId("person-period-P2-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-amount")).toHaveText("12.50");
-    await expect(pg_wes.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-date")).toHaveText("2026-03-28");
+    await expect(pg_wes.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-date")).toHaveText("2026-02-25");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-note")).toHaveText("n");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-due")).toHaveText("1.00");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_0).getByTestId("claim-status")).toHaveText("DRAFT");
@@ -898,6 +899,7 @@ test.describe("proof threshold per grade", () => {
       `RATE_SET sheet=${sheet} by=uma grade=C rate=7.50`,
       `PERSON_RETIRED sheet=${sheet} by=uma name=Ada from=2026-03-09`,
       `CLAIM_ADDED sheet=${sheet} by=uma person=Cam amount=12.50 date=2026-03-28`,
+      `CLAIM_EDITED sheet=${sheet} by=uma person=Cam amount=12.50 date=2026-02-25`,
       `SNAPSHOT sheet=${sheet} by=uma name=Cam due-total=0.00`,
       `SNAPSHOT sheet=${sheet} by=uma name=Ada due-total=0.00`,
       `SNAPSHOT sheet=${sheet} by=uma name=Ben due-total=0.00`,

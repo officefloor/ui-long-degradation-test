@@ -777,8 +777,8 @@ test.describe("transfer merges", () => {
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_uma.getByTestId("rollup-claimed-total")).toHaveText("112.45");
     await expect(pg_uma.getByTestId("rollup-due-total")).toHaveText("2.00");
-    await expect(pg_uma.getByTestId("rollup-overdue-count")).toHaveText("2");
-    await expect(pg_uma.getByTestId("rollup-overdue-total")).toHaveText("20.99");
+    await expect(pg_uma.getByTestId("rollup-overdue-count")).toHaveText("1");
+    await expect(pg_uma.getByTestId("rollup-overdue-total")).toHaveText("19.99");
     await expect(pg_uma.getByTestId("rollup-settled-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("rollup-open-total")).toHaveText("25.16");
     await expect(pg_uma.getByTestId("bulk-settle-batch")).toHaveText("");
@@ -790,7 +790,7 @@ test.describe("transfer merges", () => {
     await expect(pg_uma.getByTestId("header-claims-SETTLED-count")).toHaveText("0");
     await expect(pg_uma.getByTestId("header-claims-VOID-count")).toHaveText("0");
     await expect(pg_uma.getByTestId("header-due-total")).toHaveText("2.00");
-    await expect(pg_uma.getByTestId("header-overdue-total")).toHaveText("20.99");
+    await expect(pg_uma.getByTestId("header-overdue-total")).toHaveText("19.99");
     await expect(pg_uma.getByTestId("my-due-total")).toHaveText("");
     await expect(pg_uma.getByTestId("my-overdue-total")).toHaveText("");
     const c_fay_3 = ui.must(await ui.split(pg_uma, p_fay, c_fay_1, "10.00"));
@@ -866,18 +866,16 @@ test.describe("transfer merges", () => {
       `CLAIM_DELETED sheet=${sheet} by=uma person=Fay amount=99.95 date=2026-03-20`,
       `CLAIM_RESTORED sheet=${sheet} by=uma person=Fay amount=99.95 date=2026-03-20`,
       `PERSON_EDITED sheet=${sheet} by=uma name=Fay grade=C`,
-      `CLAIM_SPLIT sheet=${sheet} by=uma person=Fay amount=99.94 date=2026-03-01 number=P1-1 into=P1-2`,
-      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=0.01 date=2026-03-01 number=P1-2`,
-      `ROLLUP sheet=${sheet} by=uma person=Fay claimed=99.95 due-total=2.00 overdue-total=20.99`,
-      `TOTALS sheet=${sheet} by=uma claimed-total=99.95 due-total=2.00 overdue-total=20.99`,
+      `CLAIM_SPLIT sheet=${sheet} by=uma person=Fay amount=99.94 date=2026-03-01 number=P1-1 into=X-1`,
+      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=0.01 date=2026-03-01 number=X-1`,
       `CLAIM_PENDING sheet=${sheet} by=wes person=Fay amount=99.94 date=2026-03-01 number=P1-1`,
       `CLAIM_EDITED sheet=${sheet} by=wes person=Fay amount=12.50 date=2026-03-20`,
-      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=12.50 date=2026-03-20 number=X-1`,
-      `ROLLUP sheet=${sheet} by=uma person=Fay claimed=112.45 due-total=2.00 overdue-total=20.99`,
-      `TOTALS sheet=${sheet} by=uma claimed-total=112.45 due-total=2.00 overdue-total=20.99`,
+      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=12.50 date=2026-03-20 number=X-2`,
+      `ROLLUP sheet=${sheet} by=uma person=Fay claimed=112.45 due-total=2.00 overdue-total=19.99`,
+      `TOTALS sheet=${sheet} by=uma claimed-total=112.45 due-total=2.00 overdue-total=19.99`,
       `PERSON_EDITED sheet=${sheet} by=uma name=Fay grade=C`,
-      `CLAIM_SPLIT sheet=${sheet} by=uma person=Fay amount=2.50 date=2026-03-20 number=X-1 into=X-2`,
-      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=10.00 date=2026-03-20 number=X-2`,
+      `CLAIM_SPLIT sheet=${sheet} by=uma person=Fay amount=2.50 date=2026-03-20 number=X-2 into=X-3`,
+      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=10.00 date=2026-03-20 number=X-3`,
       `PERIOD_ADDED sheet=${sheet} by=uma period=2026-01 from=2026-01-01 to=2026-01-31`,
       `PERIOD_ADDED sheet=${sheet} by=uma period=2026-02 from=2026-02-01 to=2026-02-28`,
       `CLAIM_ADDED sheet=${sheet} by=uma person=Fay amount=10.25 date=2026-04-02 tags=a,b`
@@ -889,7 +887,7 @@ test.describe("transfer merges", () => {
     await expect(pg_uma.getByTestId("sheet-parent")).toHaveText(`${sheet}-p`);
     await expect(pg_uma.getByTestId("consolidated-people-count")).toHaveText("1");
     await expect(pg_uma.getByTestId("consolidated-due-total")).toHaveText("2.00");
-    await expect(pg_uma.getByTestId("consolidated-overdue-total")).toHaveText("20.99");
+    await expect(pg_uma.getByTestId("consolidated-overdue-total")).toHaveText("19.99");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-name")).toHaveText("Fay");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-grade")).toHaveText("C");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-claimed")).toHaveText("112.45");
@@ -900,8 +898,8 @@ test.describe("transfer merges", () => {
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-retired")).toHaveText("no");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-retired-from")).toHaveText("");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-hold")).toHaveText("no");
-    await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-overdue-count")).toHaveText("2");
-    await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-overdue-total")).toHaveText("20.99");
+    await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-overdue-count")).toHaveText("1");
+    await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-overdue-total")).toHaveText("19.99");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-patrons")).toHaveText("");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-backing")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("person-row-" + p_fay).getByTestId("person-excess")).toHaveText("23.32");
@@ -950,7 +948,7 @@ test.describe("transfer merges", () => {
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-note")).toHaveText("");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-due")).toHaveText("3.33");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-status")).toHaveText("OPEN");
-    await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-number")).toHaveText("X-2");
+    await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-number")).toHaveText("X-3");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-opened-by")).toHaveText("uma");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-period")).toHaveText("");
@@ -961,7 +959,7 @@ test.describe("transfer merges", () => {
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-deferred")).toHaveText("no");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-deferred-until")).toHaveText("");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-proofs")).toHaveText("0");
-    await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-split-from")).toHaveText("X-1");
+    await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-split-from")).toHaveText("X-2");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-late-entry")).toHaveText("no");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-reminded")).toHaveText("");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_3).getByTestId("claim-ref")).toHaveText("");
@@ -973,12 +971,12 @@ test.describe("transfer merges", () => {
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-note")).toHaveText("");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-due")).toHaveText("1.00");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-status")).toHaveText("OPEN");
-    await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-number")).toHaveText("P1-2");
+    await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-number")).toHaveText("X-1");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-opened-by")).toHaveText("uma");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-stated")).toHaveText("no");
-    await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-period")).toHaveText("P1");
-    await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-due-by")).toHaveText("2026-03-04");
-    await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-overdue")).toHaveText("yes");
+    await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-period")).toHaveText("");
+    await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-due-by")).toHaveText("2026-04-13");
+    await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-corrects")).toHaveText("");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-log-line")).toHaveText(["OPEN by uma on 2026-03-20 due=1.00"]);
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_2).getByTestId("claim-deferred")).toHaveText("no");
@@ -996,7 +994,7 @@ test.describe("transfer merges", () => {
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_1).getByTestId("claim-note")).toHaveText("");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_1).getByTestId("claim-due")).toHaveText("1.00");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_1).getByTestId("claim-status")).toHaveText("OPEN");
-    await expect(pg_uma.getByTestId("claim-row-" + c_fay_1).getByTestId("claim-number")).toHaveText("X-1");
+    await expect(pg_uma.getByTestId("claim-row-" + c_fay_1).getByTestId("claim-number")).toHaveText("X-2");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_1).getByTestId("claim-opened-by")).toHaveText("uma");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_1).getByTestId("claim-stated")).toHaveText("no");
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_1).getByTestId("claim-period")).toHaveText("");
@@ -1039,8 +1037,8 @@ test.describe("transfer merges", () => {
     await expect(pg_uma.getByTestId("claim-row-" + c_fay_0).getByTestId("claim-batch")).toHaveText("");
     await expect(pg_uma.getByTestId("rollup-claimed-total")).toHaveText("112.45");
     await expect(pg_uma.getByTestId("rollup-due-total")).toHaveText("2.00");
-    await expect(pg_uma.getByTestId("rollup-overdue-count")).toHaveText("2");
-    await expect(pg_uma.getByTestId("rollup-overdue-total")).toHaveText("20.99");
+    await expect(pg_uma.getByTestId("rollup-overdue-count")).toHaveText("1");
+    await expect(pg_uma.getByTestId("rollup-overdue-total")).toHaveText("19.99");
     await expect(pg_uma.getByTestId("rollup-settled-total")).toHaveText("0.00");
     await expect(pg_uma.getByTestId("rollup-open-total")).toHaveText("25.32");
     await expect(pg_uma.getByTestId("bulk-settle-batch")).toHaveText("");
@@ -1052,7 +1050,7 @@ test.describe("transfer merges", () => {
     await expect(pg_uma.getByTestId("header-claims-SETTLED-count")).toHaveText("0");
     await expect(pg_uma.getByTestId("header-claims-VOID-count")).toHaveText("0");
     await expect(pg_uma.getByTestId("header-due-total")).toHaveText("2.00");
-    await expect(pg_uma.getByTestId("header-overdue-total")).toHaveText("20.99");
+    await expect(pg_uma.getByTestId("header-overdue-total")).toHaveText("19.99");
     await expect(pg_uma.getByTestId("my-due-total")).toHaveText("");
     await expect(pg_uma.getByTestId("my-overdue-total")).toHaveText("");
     await expect(pg_uma.getByTestId("period-row-P1").getByTestId("period-due-total")).toHaveText("0.00");
@@ -1111,18 +1109,16 @@ test.describe("transfer merges", () => {
       `CLAIM_DELETED sheet=${sheet} by=uma person=Fay amount=99.95 date=2026-03-20`,
       `CLAIM_RESTORED sheet=${sheet} by=uma person=Fay amount=99.95 date=2026-03-20`,
       `PERSON_EDITED sheet=${sheet} by=uma name=Fay grade=C`,
-      `CLAIM_SPLIT sheet=${sheet} by=uma person=Fay amount=99.94 date=2026-03-01 number=P1-1 into=P1-2`,
-      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=0.01 date=2026-03-01 number=P1-2`,
-      `ROLLUP sheet=${sheet} by=uma person=Fay claimed=99.95 due-total=2.00 overdue-total=20.99`,
-      `TOTALS sheet=${sheet} by=uma claimed-total=99.95 due-total=2.00 overdue-total=20.99`,
+      `CLAIM_SPLIT sheet=${sheet} by=uma person=Fay amount=99.94 date=2026-03-01 number=P1-1 into=X-1`,
+      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=0.01 date=2026-03-01 number=X-1`,
       `CLAIM_PENDING sheet=${sheet} by=wes person=Fay amount=99.94 date=2026-03-01 number=P1-1`,
       `CLAIM_EDITED sheet=${sheet} by=wes person=Fay amount=12.50 date=2026-03-20`,
-      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=12.50 date=2026-03-20 number=X-1`,
-      `ROLLUP sheet=${sheet} by=uma person=Fay claimed=112.45 due-total=2.00 overdue-total=20.99`,
-      `TOTALS sheet=${sheet} by=uma claimed-total=112.45 due-total=2.00 overdue-total=20.99`,
+      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=12.50 date=2026-03-20 number=X-2`,
+      `ROLLUP sheet=${sheet} by=uma person=Fay claimed=112.45 due-total=2.00 overdue-total=19.99`,
+      `TOTALS sheet=${sheet} by=uma claimed-total=112.45 due-total=2.00 overdue-total=19.99`,
       `PERSON_EDITED sheet=${sheet} by=uma name=Fay grade=C`,
-      `CLAIM_SPLIT sheet=${sheet} by=uma person=Fay amount=2.50 date=2026-03-20 number=X-1 into=X-2`,
-      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=10.00 date=2026-03-20 number=X-2`,
+      `CLAIM_SPLIT sheet=${sheet} by=uma person=Fay amount=2.50 date=2026-03-20 number=X-2 into=X-3`,
+      `CLAIM_OPENED sheet=${sheet} by=uma person=Fay amount=10.00 date=2026-03-20 number=X-3`,
       `PERIOD_ADDED sheet=${sheet} by=uma period=2026-01 from=2026-01-01 to=2026-01-31`,
       `PERIOD_ADDED sheet=${sheet} by=uma period=2026-02 from=2026-02-01 to=2026-02-28`,
       `CLAIM_ADDED sheet=${sheet} by=uma person=Fay amount=10.25 date=2026-04-02 tags=a,b`

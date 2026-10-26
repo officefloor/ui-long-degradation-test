@@ -219,7 +219,6 @@ test.describe("person terms dated", () => {
     await ui.showRetired(pg_wes, true);
     expect(await ui.claimEditOpen(pg_wes, c_ada_1)).toBe(false);
     await ui.refresh(pg_vic);
-    expect(await ui.claimEditSave(pg_vic, c_ada_1, {"amount": "7.77"})).toBe(false);
     expect(await ui.importPeople(pg_vic, "Eve,B")).toMatchObject({"added": 1, "updated": 0});
     const p_eve = await ui.personId(pg_vic, "Eve");
     expect(await ui.addClaim(pg_vic, p_ada, {"amount": "10.25", "note": "n", "ref": "R-2"})).toBeNull();

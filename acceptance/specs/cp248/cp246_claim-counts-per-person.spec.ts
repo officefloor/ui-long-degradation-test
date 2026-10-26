@@ -1622,7 +1622,7 @@ test.describe("claim counts per person", () => {
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-approver")).toHaveText("");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-score")).toHaveText("-10");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-band")).toHaveText("");
-    await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-timeline-line")).toHaveText(["2026-03-05 claim 25.00 DRAFT", "2026-03-05 claim 7.77 OPEN", "2026-04-02 claim 0.40 OPEN", "2026-04-05 grade A", "2026-05-08 grade C"]);
+    await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-timeline-line")).toHaveText(["2026-03-05 claim 25.00 DRAFT", "2026-03-05 claim 7.77 OPEN", "2026-04-02 claim 0.40 OPEN", "2026-05-08 grade C"]);
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-claims-OPEN-count")).toHaveText("2");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-claims-SETTLED-count")).toHaveText("0");
     await expect(pg_vic.getByTestId("person-row-" + p_ben).getByTestId("person-period-P1-due-total")).toHaveText("0.00");

@@ -246,7 +246,6 @@ test.describe("claim timeline", () => {
       `CLAIM_EDITED sheet=${sheet} by=wes person=Cam amount=10.35 date=2026-02-25`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Cam amount=0.40 date=2026-04-05`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Cam amount=3.33 date=2026-03-05 ref=r-1 tags=a,b`,
-      `LATE_ENTRY sheet=${sheet} by=wes person=Cam amount=3.33 date=2026-03-05`,
       `CLAIM_VOIDED sheet=${sheet} by=wes person=Cam amount=3.33 date=2026-03-05`
     ]);
     await ui.clearAsOf(pg_wes);
@@ -300,8 +299,8 @@ test.describe("claim timeline", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-number")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-opened-by")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-stated")).toHaveText("no");
-    await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-period")).toHaveText("P2");
-    await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-due-by")).toHaveText("2026-03-17");
+    await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-period")).toHaveText("P1");
+    await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-due-by")).toHaveText("2026-03-10");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-overdue")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-corrects")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-log-line")).toHaveText(["DRAFT by wes on 2026-04-05 due=1.11", "VOID by wes on 2026-04-05 due=1.11"]);
@@ -309,7 +308,7 @@ test.describe("claim timeline", () => {
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-deferred-until")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-proofs")).toHaveText("0");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-split-from")).toHaveText("");
-    await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-late-entry")).toHaveText("yes");
+    await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-late-entry")).toHaveText("no");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-reminded")).toHaveText("");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-ref")).toHaveText("r-1");
     await expect(pg_wes.getByTestId("claim-row-" + c_cam_2).getByTestId("claim-tags")).toHaveText("a, b");
@@ -475,7 +474,6 @@ test.describe("claim timeline", () => {
       `CLAIM_EDITED sheet=${sheet} by=wes person=Cam amount=10.35 date=2026-02-25`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Cam amount=0.40 date=2026-04-05`,
       `CLAIM_ADDED sheet=${sheet} by=wes person=Cam amount=3.33 date=2026-03-05 ref=r-1 tags=a,b`,
-      `LATE_ENTRY sheet=${sheet} by=wes person=Cam amount=3.33 date=2026-03-05`,
       `CLAIM_VOIDED sheet=${sheet} by=wes person=Cam amount=3.33 date=2026-03-05`
     ]);
   });

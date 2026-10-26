@@ -625,7 +625,7 @@ test.describe("retired share reallocates", () => {
     await expect(pg_wes.getByTestId("header-claims-VOID-count")).toHaveText("0");
     await expect(pg_wes.getByTestId("header-due-total")).toHaveText("0.00");
     await expect(pg_wes.getByTestId("header-overdue-total")).toHaveText("0.00");
-    expect(await ui.editPerson(pg_wes, p_ada, {"grade": "C", "gradeFrom": "2026-03-09"}, {"grade": "A"})).toBe(true);
+    expect(await ui.editPerson(pg_wes, p_ada, {"grade": "C", "gradeFrom": "2026-03-09"})).toBe(true);
     expect(await ui.watch(pg_wes, p_ada, true)).toBe(true);
     expect(await ui.setRate(pg_wes, {"grade": "A", "pct": "5.00", "from": "2026-03-16"})).toBe(true);
     expect(await ui.statementAsOf(pg_wes, p_ada, "2026-03-05")).toBe(false);
@@ -742,7 +742,7 @@ test.describe("retired share reallocates", () => {
       `SETTING_CHANGED sheet=${sheet} by=wes key=floor value=3.00 from=2026-03-01`,
       `PERSON_EDITED sheet=${sheet} by=wes name=Ada grade=A`,
       `SETTING_CHANGED sheet=${sheet} by=wes key=floor value=2.00 from=2026-04-02`,
-      `PERSON_EDITED sheet=${sheet} by=wes name=Ada grade=A`,
+      `PERSON_EDITED sheet=${sheet} by=wes name=Ada grade=C`,
       `PERSON_WATCHED sheet=${sheet} by=wes name=Ada`,
       `RATE_SET sheet=${sheet} by=wes grade=A rate=5.00 from=2026-03-16`,
       `PERIOD_CLOSED sheet=${sheet} by=wes period=P2 total=0.00`,
@@ -881,7 +881,7 @@ test.describe("retired share reallocates", () => {
       `SETTING_CHANGED sheet=${sheet} by=wes key=floor value=3.00 from=2026-03-01`,
       `PERSON_EDITED sheet=${sheet} by=wes name=Ada grade=A`,
       `SETTING_CHANGED sheet=${sheet} by=wes key=floor value=2.00 from=2026-04-02`,
-      `PERSON_EDITED sheet=${sheet} by=wes name=Ada grade=A`,
+      `PERSON_EDITED sheet=${sheet} by=wes name=Ada grade=C`,
       `PERSON_WATCHED sheet=${sheet} by=wes name=Ada`,
       `RATE_SET sheet=${sheet} by=wes grade=A rate=5.00 from=2026-03-16`,
       `PERIOD_CLOSED sheet=${sheet} by=wes period=P2 total=0.00`,
