@@ -73,6 +73,11 @@ STACK=~/officehq-react-officefloor
 tail -f ~/ui-work/runs/<run_id>/test.log                                                  # watch the tests
 .venv/bin/python -m harness.gate_queue --config config.yaml --run-id <id> status        # queued / running
 .venv/bin/python -m harness.gate_queue --config config.yaml --run-id <id> retry-failed  # requeue failed jobs
+# BLIND progress, to watch a run without seeing its results (both commands above print them): the
+# agent's chain and checkpoint, the test processor and its job in hand, jobs done/pending of the
+# run's total, harness errors. No pass/fail count, test line, failure text or spend is printed.
+# No --run-id: every run whose agent or processor is running.
+.venv/bin/python -m harness.progress --config config.yaml [--run-id <id> ...] [--watch 60]
 # NOTE --from does NOT resume: it starts at base_ref, so it would skip the features later
 # checkpoints build on. Use it only to run a prefix (--to N) or a smoke test.
 .venv/bin/python -m harness.run_experiment --config config.yaml --repo $STACK \
