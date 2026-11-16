@@ -5,6 +5,43 @@
 > in *Data*. After that, any change is a dated amendment commit that says what had been seen
 > when it was made.
 
+> **Amendment 1 (16 November 2026): H1 to H4 withdrawn; section 7 stays in force.** This file
+> was committed and pushed on 31 October 2026. Under the rule above, that commit registered it,
+> though its status line was never updated to say so; it is treated here as registered.
+>
+> **What had been seen when this amendment was written.** No SinewSlim scan, and no reading of the
+> backend Java for any measure, of any run named in *Data*. The run IDs and the SinewSlim commit
+> were never filled in. Seen since 31 October, on other data: the placement-gravity study's pilot
+> on one pair of chains of the petclinic harness (`blind-202608100006/just-solve`, chain 9), and
+> the published results of the long-method-slim study (Amendment 4) and the
+> concentration-divergence study.
+>
+> **Withdrawn:** the hypotheses H1 to H4 (section 6), the measures used only by them (section 5),
+> and the exploratory readings (section 8). They are taken over by the
+> [placement-gravity study](https://github.com/officefloor/placement-gravity-study), which reads
+> the same runs per problem rather than per snapshot (its `PLAN.md` §1.1). The reason: a count of
+> not-slimmable methods judges the shape of the solution without the problem it solves. On a fixed
+> stream the arms share the problem, but the count still mixes the problem's growth with the code's
+> erosion. In placement-gravity:
+>
+> - H1's not-slimmable methods (M1) become a shape measure read on the host each addition lands in,
+>   one of the competitors that its H2 tests against the ties, with the problem held fixed;
+> - H2's mechanism (behaviour added inside existing methods) is what its placement and ties measure;
+> - H4's wiring conditions (growth per unit of behaviour, the largest file's share over 50%) become
+>   conditions of its H3;
+> - H3's response to the `keel` redefinitions is covered by its checkpoint slope and by the
+>   declared crossings.
+>
+> M1n per passing test and the long-method count are still reported there, descriptively, so the
+> question this plan asked gets an answer.
+>
+> **Stays in force:** section 7, the go/no-go bar for OfficeFloorSlim. It is a product decision,
+> not a hypothesis, and was fixed in advance so that it cannot move after the data is seen. With
+> it stay what it needs: section 3 (*Data*), section 4 (*Instrument*), the category 3 and M1
+> counts it is read on, and section 9 (*Before the first scan*). Its run IDs and SinewSlim commit
+> are filled in by a later dated amendment, before the first scan. Placement-gravity registers
+> before any of these runs' backend Java is read, by either study.
+
 ## 1. Purpose
 
 This plan measures whether a long method stays splittable as an application grows, on the
