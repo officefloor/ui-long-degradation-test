@@ -201,9 +201,11 @@ def make_worktree(app_cfg: dict, work_root: str, condition: str, chain: int,
             git(["-C", repo, "worktree", "add", wt, branch])
         # Reset to the last COMPLETED checkpoint boundary (its 'cpNN reset' commit), not HEAD —
         # a crash between COMMIT 1 (cpNN agent) and COMMIT 2 (cpNN reset) leaves HEAD on an orphan
-        # agent/refactor commit, and keeping it would make the redo's base that orphan. Falls back
-        # to base_ref when nothing has completed yet. Discards the orphan + any staged/half-mirror.
-        reset_to = _last_reset_sha(wt) or app_cfg["base_ref"]
+        # agent/refactor commit, and keeping it would make the redo's base that orphan. The chain's
+        # own records (harness:, manifest:, results:, tests:) are kept: a finished chain resumes at
+        # its tests: commit, untouched. Falls back to base_ref when the branch holds neither.
+        # Discards the orphan + any staged/half-mirror.
+        reset_to = _resume_point(wt) or app_cfg["base_ref"]
         git(["-C", wt, "reset", "--hard", reset_to])
         subprocess.run(["git", "-C", wt, "clean", "-fd"], capture_output=True, text=True)
         return wt, branch
@@ -231,14 +233,22 @@ def completed_checkpoints(wt: str) -> int:
     return max(done) if done else 0
 
 
-def _last_reset_sha(wt: str) -> str | None:
-    """SHA of the most recent 'cpNN reset' commit (the last fully-completed checkpoint boundary),
-    or None if the branch has none yet. Used on resume to discard any orphan 'cpNN agent'/refactor
-    commits a crash left between COMMIT 1 and COMMIT 2 — otherwise the redo would rebuild the next
-    checkpoint on top of its own already-implemented code and record a near-empty, corrupt delta."""
+# Commits the loop writes outside a checkpoint: harness files and the manifest when a chain starts,
+# the raw capture when it ends (commit_chain_results), the test results after its last test
+# (gate_queue.run_finalise_job). They are the chain's record, never an orphan to redo.
+_RECORD_COMMIT = re.compile(r"^(harness|manifest|results|tests): ")
+
+
+def _resume_point(wt: str) -> str | None:
+    """SHA a resumed chain continues from: the newest 'cpNN reset' (a fully-completed checkpoint
+    boundary) or record commit, or None if the branch has neither. Everything above it is an orphan
+    'cpNN agent'/refactor commit a crash left between COMMIT 1 and COMMIT 2, and is discarded —
+    otherwise the redo would rebuild the next checkpoint on top of its own already-implemented code
+    and record a near-empty, corrupt delta. A finished chain's HEAD is its tests: (or results:)
+    commit, so it resumes exactly where it is."""
     for line in git(["-C", wt, "log", "--format=%H %s"]).splitlines():
         sha, _, subj = line.partition(" ")
-        if _RESET_COMMIT.match(subj):
+        if _RESET_COMMIT.match(subj) or _RECORD_COMMIT.match(subj):
             return sha
     return None
 

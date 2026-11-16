@@ -65,6 +65,37 @@ def test_completed_checkpoints():
         ["cp09 agent i", "cp09 reset i", "cp10 agent j", "cp10 reset j"])), 10)
 
 
+def _head_subject_after_resume_point(subjects: list[str]) -> str:
+    wt = _chain_repo(subjects)
+    sha = rx._resume_point(wt)
+    return "" if sha is None else subprocess.run(
+        ["git", "-C", wt, "log", "-1", "--format=%s", sha],
+        capture_output=True, text=True, check=True).stdout.strip()
+
+
+def test_resume_point():
+    """A resume discards only an incomplete checkpoint's commits. The chain's own records are
+    kept: run 202610271 resumed ten finished chains and its reset to the last 'cp250 reset'
+    dropped every one's results: and tests: commits."""
+    start = ["init", "harness: install AGENTS.md", "manifest: just-solve/chain1 - run r1"]
+    done = start + ["cp01 agent a", "cp01 reset a", "cp02 agent b", "cp02 reset b"]
+    _eq("mid-chain: the last reset", _head_subject_after_resume_point(done), "cp02 reset b")
+    _eq("orphan agent + refactor discarded", _head_subject_after_resume_point(
+        done + ["cp03 agent c", "cp03 refactor1 c"]), "cp02 reset b")
+    _eq("finished and tested: kept whole", _head_subject_after_resume_point(
+        done + ["results: just-solve/chain1 - run r1 (raw capture)",
+                "tests: just-solve/chain1 - run r1 (to cp02)"]),
+        "tests: just-solve/chain1 - run r1 (to cp02)")
+    _eq("finished, tests pending: results kept", _head_subject_after_resume_point(
+        done + ["results: just-solve/chain1 - run r1 (raw capture)"]),
+        "results: just-solve/chain1 - run r1 (raw capture)")
+    _eq("died in cp01: the manifest, not base_ref", _head_subject_after_resume_point(
+        start + ["cp01 agent a"]), "manifest: just-solve/chain1 - run r1")
+    _eq("nothing of the chain's: base_ref", _head_subject_after_resume_point(["init"]), "")
+    _eq("a finished chain still counts as complete", rx.completed_checkpoints(_chain_repo(
+        done + ["results: x", "tests: x"])), 2)
+
+
 def test_prior_passing_from_capture():
     """The baseline is the LAST valid checkpoint's passing set, not the union: a test that
     stopped passing must not linger in it, or the next checkpoint scores a phantom regression."""
@@ -130,7 +161,7 @@ def test_stack_repo_validation():
 
 
 def main() -> int:
-    for fn in (test_completed_checkpoints, test_prior_passing_from_capture,
+    for fn in (test_completed_checkpoints, test_resume_point, test_prior_passing_from_capture,
                test_verify_resume_stack, test_stack_repo_validation):
         fn()
     print("OK — run_experiment resume/stack tests passed")
