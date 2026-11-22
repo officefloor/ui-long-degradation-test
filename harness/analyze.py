@@ -31,7 +31,7 @@ from collections import Counter, defaultdict
 import numpy as np
 import yaml
 
-from . import (class_shape, correctness, cumulative_impact, dataflow, doctor, metrics,
+from . import (class_shape, correctness, cumulative_impact, dataflow, doctor, metrics, parser_selftest,
                stack_label, stack_layer_options, stack_layers, stack_repo)
 from .run_experiment import CSV_FIELDS, phase_for
 
@@ -1208,6 +1208,18 @@ def analysis_preflight(tools: dict, layers: dict) -> list[str]:
 
     Returns the summary.md lines, so an archived summary states what it lacked.
     """
+    # FAIL CLOSED on a blind parser, as run_experiment does before a run. analyze is where every
+    # structural number is actually computed, and it once ran on a .venv still holding lizard
+    # 1.24.1 (blind to @Entity/@Table classes) weeks after requirements.txt pinned 1.23.0,
+    # because nothing here probed it. Both runs of 202610271 were analysed that way.
+    try:
+        parser_selftest.require({}, gated=False)
+    except parser_selftest.ParserBlind as e:
+        print(f"\nFATAL: {e}", flush=True)
+        raise SystemExit(2)
+    print(f"  parser ok   lizard {parser_selftest._lizard_version()} (Java), "
+          f"typescript {parser_selftest.tsparse.typescript_version()} (TS/TSX)", flush=True)
+
     findings = [f for f in doctor.check_environment({"tools": tools}) if f.group == "analysis"]
     for f in findings:
         if f.status == doctor.OK:

@@ -34,9 +34,7 @@ import subprocess
 from collections import defaultdict
 from typing import Callable, Optional
 
-import lizard
-
-from . import dataflow, placement
+from . import dataflow, placement, tsparse
 
 CC_THRESHOLD = 10
 IMPACT_RENAME_JACCARD = 0.6
@@ -124,7 +122,7 @@ def functions(root: str, globs: list[str]) -> list[dict]:
     for rel in _list_files(root, match):
         path = os.path.join(root, rel)
         try:
-            analysis = lizard.analyze_file(path)
+            analysis = tsparse.analyze_file(path)
         except Exception:
             continue
         for fn in analysis.function_list:
@@ -193,7 +191,7 @@ def _parse_blob(worktree: str, ref: str, path: str) -> dict:
     """name -> {cc,nloc,s,e,body} for functions in path@ref (body = stripped line set)."""
     try:
         code = _git(worktree, ["show", f"{ref}:{path}"])
-        fl = lizard.analyze_file.analyze_source_code(path, code).function_list
+        fl = tsparse.analyze_source_code(path, code).function_list
     except Exception:
         return {}
     L = code.splitlines()

@@ -49,10 +49,9 @@ import statistics
 import subprocess
 from collections import defaultdict
 
-import lizard
 import yaml
 
-from . import expand_path, git_out
+from . import expand_path, git_out, tsparse
 
 # Harness bookkeeping committed onto every chain branch (raw capture, agent
 # transcripts, build logs). Never application code -- excluded from the diff at
@@ -62,11 +61,10 @@ EXCLUDE_PATHSPECS = [":(exclude)evolve-results"]
 _BRANCH_RE = re.compile(r"^evolve/([^/]+)/([^/]+)/([^/]+)/chain(\d+)$")
 _HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
-# Extensions lizard 1.23 has a parser for. Anything else is `opaque`: we can
-# count its changed lines but cannot attribute them to a function.
-_LIZARD_EXTS = frozenset(
-    e.lower() for lang in lizard.languages() for e in (getattr(lang, "ext", None) or [])
-)
+# Extensions the harness parser can see inside (lizard's languages, plus TypeScript via
+# tsparse). Anything else is `opaque`: we can count its changed lines but cannot attribute
+# them to a function.
+_LIZARD_EXTS = tsparse.supported_exts()
 
 
 def _is_test(path: str) -> bool:
@@ -208,7 +206,7 @@ def _functions_at(repo: str, ref: str, path: str) -> list | None:
     if code is None:
         return None
     try:
-        return list(lizard.analyze_file.analyze_source_code(path, code).function_list)
+        return list(tsparse.analyze_source_code(path, code).function_list)
     except Exception:
         return None
 

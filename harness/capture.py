@@ -68,6 +68,14 @@ def _cmd(args: list[str], timeout: int = 30) -> str:
     return out.splitlines()[0] if out else ""
 
 
+def _ts_version() -> str:
+    try:
+        from .tsparse import typescript_version
+        return typescript_version()
+    except Exception:
+        return ""
+
+
 def tool_versions(cfg: dict) -> dict:
     """Versions of every external tool the derive step depends on, so results
     computed under different tool versions can be told apart."""
@@ -80,6 +88,7 @@ def tool_versions(cfg: dict) -> dict:
     return {
         "python": sys.version.split()[0],
         "lizard": lizard_v,
+        "typescript": _ts_version(),   # parses the TS/TSX layers (harness.tsparse), not lizard
         "git": _cmd(["git", "--version"]),
         "java": _cmd(["java", "-version"]),
         "mvn": _cmd(["mvn", "-v"]),

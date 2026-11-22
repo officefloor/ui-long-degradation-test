@@ -52,7 +52,7 @@ from collections import defaultdict
 from itertools import combinations
 from typing import Optional
 
-import lizard
+from . import tsparse
 
 # Types that every layer passes and that therefore say nothing about coupling between
 # two functions: primitives, their boxes, String, and the generic containers (the
@@ -686,7 +686,7 @@ def _sigs_at(worktree: str, ref: str, path: str) -> dict[str, list[tuple[str, ..
     try:
         code = subprocess.run(["git", "-C", worktree, "show", f"{ref}:{path}"],
                               capture_output=True, text=True, timeout=60).stdout
-        fl = lizard.analyze_file.analyze_source_code(path, code).function_list
+        fl = tsparse.analyze_source_code(path, code).function_list
     except Exception:
         return {}
     out: dict = defaultdict(list)
