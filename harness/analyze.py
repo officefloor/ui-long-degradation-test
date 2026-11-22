@@ -31,7 +31,8 @@ from collections import Counter, defaultdict
 import numpy as np
 import yaml
 
-from . import (class_shape, correctness, cumulative_impact, dataflow, doctor, metrics, parser_selftest,
+from . import (class_shape, conservation, correctness, cumulative_impact, dataflow, doctor, metrics,
+               parser_selftest,
                stack_label, stack_layer_options, stack_layers, stack_repo)
 from .run_experiment import CSV_FIELDS, phase_for
 
@@ -1549,12 +1550,14 @@ def main() -> int:
         audits += dataflow.reach_markdown(REACH_CHAINS)
         with open(os.path.join(out_dir, "reach_arrivals.json"), "w") as fh:
             json.dump({"run_id": run_id, "chains": REACH_CHAINS}, fh, indent=2)
-    print("writing summary (slopes + chain-bootstrap CIs) ...", flush=True)
-    summary_path = write_summary(rows, run_id, gammas, out_dir, extra_sections=audits)
-
     by_cond: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
         by_cond[group_key(r)].append(r)
+    # Conserved amount, negotiable placement: the predecessor's families, chain spread per
+    # condition, and its intervention spread S when the run holds several conditions.
+    audits += conservation.run_markdown(by_cond)
+    print("writing summary (slopes + chain-bootstrap CIs) ...", flush=True)
+    summary_path = write_summary(rows, run_id, gammas, out_dir, extra_sections=audits)
     if not HAVE_MPL:
         print("matplotlib missing: plots skipped", flush=True)
     written = write_plots(by_cond, out_dir)

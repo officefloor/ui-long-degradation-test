@@ -30,7 +30,7 @@ import math
 import os
 from collections import defaultdict
 
-from . import metric_tiers
+from . import conservation, metric_tiers
 
 try:
     import matplotlib
@@ -498,7 +498,8 @@ def main() -> int:
 
     summary = os.path.join(out_dir, "overview.md")
     with open(summary, "w") as fh:
-        fh.write("\n".join(summarise(rows) + judge(rows)) + "\n")
+        fh.write("\n".join(summarise(rows) + judge(rows)
+                            + conservation.overview_markdown(rows, labels, pairs(rows))) + "\n")
     print(f"wrote {summary}")
     print(f"wrote {all_csv}")
     print(f"wrote {n_plots} graph(s) to {out_dir}")
