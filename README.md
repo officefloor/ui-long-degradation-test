@@ -4,15 +4,16 @@ An experiment in whether an architecture keeps complexity spread over a long str
 plain-English change requests. One application is grown from an empty base by a fixed agent over
 250 requests in five acts, on each of several technology stacks, and the structure of the code is
 measured at every checkpoint. The hypothesis is that additive architectures (function injection on
-the server, an additive front end) keep concentration spread because they restrict *sinews*, data
-threaded down the call chain; dependency injection does half the job; a stack with neither erodes
-furthest. The plan, the measures and the three paired runs are in [docs/PLAN.md](docs/PLAN.md).
+the server, an additive front end) keep complexity spread where mutative ones concentrate it;
+dependency injection sits between; a stack with neither concentrates furthest. Why they differ
+(sinews, data coupled to the control flow) is left to the placement-gravity study, which reads
+the same runs. The plan, the measures and the three paired runs are in [docs/PLAN.md](docs/PLAN.md).
 
 ## The documents
 
 | Read | For |
 |---|---|
-| [docs/PLAN.md](docs/PLAN.md) | **The experiment.** The sinews hypothesis and its lineage, what is compared (the architecture axis, the three runs, the control stack), what is measured, the five acts in outline, the operating model, the order of work and its gates. Authoritative. |
+| [docs/PLAN.md](docs/PLAN.md) | **The experiment.** The additive-against-mutative hypothesis and its lineage, what is compared (the architecture axis, the three runs, the control stack), what is measured, the five acts in outline, the operating model, the order of work and its gates. Authoritative. |
 | [docs/STREAM.md](docs/STREAM.md) | **The stream.** Why it has this shape, the five engines of erosion, the world, the test contract, the properties the builder and the lint enforce, every act checkpoint by checkpoint, the decisions taken while building Acts III to V, the catalogue of production gotchas, how to author a checkpoint. |
 | [DESIGN.md](DESIGN.md) | **The harness.** How a checkpoint runs: the `data-testid` contract, the blind agent, the two-commit loop, the test queue beside the loop, regression classification, the metrics, the isolation and the agent's own test command. A thinking document that records the decisions behind the mechanics. |
 | [docs/SUT_CONTRACT.md](docs/SUT_CONTRACT.md) | **A stack.** What a stack repository (`~/officehq-<frontend>-<backend>`) must provide: four scripts, two HTTP endpoints, a `stack.yaml`, and nothing else. |

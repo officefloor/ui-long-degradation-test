@@ -85,8 +85,7 @@ def _check():
     from . import analyze
     cols = {"backend_hot_share", "backend_reedit_lines_rate", "backend_impact_new_files",
             "backend_dup_density", "cost_usd",
-            "backend_dfdata_tramp_ratio", "backend_reach_shortcut_share",
-            "backend_dep_surplus_share", "backend_wmc_max",
+            "backend_sig_churn_share", "backend_wmc_max",
             "backend_ccdist_file_gini", "backend_ccdist_file_top1", "backend_ccdist_file_hhi",
             "backend_wmcdist_class_hhi", "backend_cum_change_hhi",
             "backend_total_cc", "backend_pmd_cognitive_total", "backend_ck_wmc_total"}

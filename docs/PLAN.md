@@ -1,4 +1,4 @@
-# The plan: do additive architectures keep concentration spread by restricting sinews?
+# The plan: do additive architectures keep complexity spread where mutative ones concentrate it?
 
 _Written 2026-10-22 from the experiment design as the author stated it, the companion studies, and
 what the runs to date have taught. This supersedes DESIGN.md §12 ("Open decisions and next steps") as the statement of where the
@@ -10,18 +10,22 @@ keeps the pressure on._
 
 ## 1. Hypothesis and lineage
 
-**Hypothesis.** Additive architectures keep complexity concentration spread because they restrict
-*sinews*. A sinew is data coupled to the control flow: data that reaches the code needing it only
-by being passed down the call chain, method to method (`sinew-identification-study/paper/SINEW.md`).
-Its fourth harm, *attraction*, is the one this experiment rests on: data in scope invites logic, so
-a method that already holds much of the data a change needs is where the next change is easiest to
-put, and complexity collects where the data is. Where concentration and sinews intersect and both
-keep growing is a black hole: a point that draws in more concentration and stronger sinews over
-time. Dependency injection weakens sinews by taking objects off the control flow and making them
-available by declaration (Spring on the server, Angular on the screen): half the job. Function
-injection (OfficeFloor) removes them from the flow altogether: procedures receive their data as
-injected values rather than as arguments threaded through callers. An architecture with neither,
-where every datum travels on the control flow, is expected to erode furthest.
+**Hypothesis.** Additive architectures keep complexity spread; mutative architectures concentrate
+it. In an additive architecture a change arrives as a new unit beside the existing ones (a new
+OfficeFloor function wired in, a new TanStack route or component); in a mutative one it arrives as
+an edit to a unit that already exists (a Spring controller or service method, an Angular
+component). Over a long stream of coupled changes the mutative arm should pile complexity and
+change into a few units, and the additive arm should not, while the amount of complexity the
+problem demands stays about the same in both (the predecessor's *conserved amount, negotiable
+placement*). Dependency injection (Spring, Angular) sits between the two; a stack with neither
+injection nor additive composition is expected to concentrate furthest.
+
+This experiment confirms or refutes that difference. It does not test why it arises. The
+mechanism, data coupled to the control flow (*sinews*) and what that data draws in, is the
+subject of the placement-gravity study (`officefloor/placement-gravity-study`), which reads these
+runs' backend Java per problem with an instrument built for it. The data-flow and reach measures
+this harness once computed were removed on 2026-11-23 (DESIGN.md §8) so the two studies do not
+answer the same question twice with different instruments.
 
 **Where the measures come from.**
 
@@ -35,7 +39,7 @@ All are in the `officefloor` GitHub organisation and cloned beside this reposito
 - **concentration-divergence-study** (pre-registered, measuring): weights a unit's complexity by
   its *coupling divergence*, the data it hands on minus the data it receives (`d = out − in` per
   method, giving each method a role: catchment, pipe or junction), and asks whether that tells a
-  god unit from a complex leaf. It supplies the sinew measure this experiment reads.
+  god unit from a complex leaf. Its measure is read by the placement-gravity study, not here.
 - **spring-petclinic-rest-long-degradation-test**, the predecessor: Spring `@RestController`
   methods against OfficeFloor YAML-composed functions over a long change stream, published as
   Sagenschneider (2026), *Conserved amount, negotiable placement. Prompting perturbs one
@@ -139,18 +143,16 @@ compared across layers:
 - **Concentration:** WMC and CC maxima and their shares (`ccdist_*`, `wmcdist_*`), hotspot size,
   the share of a layer's complexity held by its top file or class, change entropy and the cumulative
   change concentration, re-edit rates.
-- **Sinews:** coupling divergence per method (`d = out − in`, roles catchment / pipe / junction)
-  as the divergence study defines it, and the share of a checkpoint's complexity held by junctions;
-  an injected parameter must not be counted as threaded, which needs an instrument that tells the
-  two apart before the Spring and Angular arms can be read; beside them the harness's existing
-  families: coupling (CBO, RFC, LCOM, fan-in and fan-out, ATFD and PMD's god-class verdict), data
-  flow (`dfdata_tramp_*`, `drdata_*`, `drcol_*`) and reach (`reach_*`: does a type arrive before
-  it is used, and is it used at all).
+- **Additive against mutative:** where a change lands: new files and new functions against
+  existing ones modified, settled lines re-edited, signature churn (existing signatures widened
+  against functions added), the impact family (mutation against addition).
+- **Coupling:** CBO, RFC, LCOM, fan-in and fan-out, ATFD, PMD's god-class verdict, propagation
+  cost.
 - **The PetClinic family** for conservation of complexity and plasticity: Halstead, maintainability
   index, cognitive and NPath totals and maxima, duplication, verbosity, the unit-shape and
   class-shape tables.
-- **Trajectories, not levels:** the question is whether concentration and sinews grow together at
-  a point, which is a black hole, or stay spread. The chain is the unit of analysis; cross-stack
+- **Trajectories, not levels:** the question is whether concentration grows at a point in the
+  mutative arm and stays spread in the additive one. The chain is the unit of analysis; cross-stack
   claims use the chain-level rank test (ten chains a side), never per-checkpoint slopes.
 
 ### 3.3 Cost and effort
@@ -362,14 +364,13 @@ against a real build is the next thing to do. Step 2, the control stack, is not 
    Gate: the own-spec pass rate stays high and the full-suite failures are the agent's, not the
    harness's; every failure classified.
 5. **Run A, then Run B, then Run C**, each at one harness commit, each analysed with the chain
-   rank test and the trajectory plots; the write-up compares the three on the sinews measures first
-   and on the PetClinic family second.
+   rank test and the trajectory plots; the write-up compares the three on the concentration and
+   additive-against-mutative measures first and on the PetClinic family second.
 
 **Fixed before the first run.** The stream, the model and the chain count are named and frozen
 at a tagged commit before Run A starts and never rebuilt during the three runs, so any analysis
 registered against these runs can name what it reads. A harness fix made during a run lands on
 main for the next run; the running stream does not move.
 
-Open: the divergence study's final measure and an instrument that separates injected from
-threaded parameters, to be added to `harness.analyze` when fixed; whether the control run needs a
+Open: whether the control run needs a
 crossed pairing of its own (it does not test the pairing confound, only the floor).
