@@ -40,6 +40,16 @@ annotated entity class — asserted end to end: the parser must see the new meth
 and the gate must score that change above zero. Fails CLOSED, like the Landlock
 self-check: a silently blind measure is worse than no run at all.
 
+TYPESCRIPT, SAME FAILURE CLASS. lizard's TypeScript reader (1.23.0 and 1.24.1 alike) loses functions the
+same silent way, from shapes that are idiomatic Angular/TSX (``_TS_CASES``): a class field
+initialised by a call taking a function (``x = computed(() => …)``) hides every method
+after it in the class; a regex holding a quote, a nested template literal, or a regex
+holding a backtick desynchronises the tokeniser for the rest of the file. In run
+202610271-as it hid 16–64% of the Angular front end's complexity per chain. The harness
+therefore parses TypeScript with the TypeScript compiler (``harness.tsparse``), and
+``check_typescript`` asserts that parser sees every case — lizard is probed alongside, for
+the record only, so the report shows whether it is still blind.
+
 Run standalone:
 
     .venv/bin/python -m harness.parser_selftest --config config.yaml
@@ -57,7 +67,7 @@ import tempfile
 
 import lizard
 
-from . import impact_gate
+from . import impact_gate, tsparse
 
 # The canonical failing shape: a bare annotation, then a parenthesised one, on a
 # class that owns real method bodies.
@@ -111,6 +121,50 @@ _EXPECTED = {"Fixture::getEmail", "Fixture::normalise"}
 # a known shape, not against whatever roots the stack under test happens to use.
 _PROBE_CFG = {"app": {"source_globs": {"backend": ["src/main/java/**/*.java"]}},
               "impact_gate": {"block_percentile": 99, "warn_percentile": 95}}
+
+
+# TypeScript shapes lizard (1.23.0 and 1.24.1 alike) silently mis-parses. Each case is (label, source, the
+# functions that MUST be seen). `after` is the canary: in every case lizard loses it.
+_TS_TAIL = "  after(n: number): number {\n    if (n > 1) { return 1; }\n    return n;\n  }\n}\n"
+_TS_CASES = [
+    ("class field = call(arrow) hides later methods",
+     "export class C {\n  readonly a = signal(0);\n"
+     "  readonly c = computed(() => {\n    if (this.a() > 1) { return 1; }\n    return 2;\n  });\n"
+     + _TS_TAIL, {"c", "after"}),
+    ("arrow type inside a generic argument",
+     "export class C {\n  readonly saved = input<() => Promise<void>>(() => Promise.resolve());\n"
+     + _TS_TAIL, {"saved", "after"}),
+    ("effect() field",
+     "export class C {\n  private e = effect(() => { if (this.x) { this.y = 1; } });\n"
+     + _TS_TAIL, {"e", "after"}),
+    ("regex literal holding a quote",
+     "function csvField(v: string): string {\n"
+     "  return /[\",\\r\\n]/.test(v) ? `\"${v.replace(/\"/g, '\"\"')}\"` : v;\n}\n"
+     "export class C {\n" + _TS_TAIL, {"csvField", "after"}),
+    ("nested template literal",
+     "function label(v: string): string { return `${`a${v}`}`; }\nexport class C {\n" + _TS_TAIL,
+     {"label", "after"}),
+    ("regex literal holding a backtick",
+     "function tick(v: string): boolean { return /`/.test(v); }\nexport class C {\n" + _TS_TAIL,
+     {"tick", "after"}),
+]
+
+
+def check_typescript() -> dict:
+    """The harness's TypeScript parser (harness.tsparse) on every `_TS_CASES` shape. lizard's
+    result is recorded alongside, for the record: it is not what the metrics use."""
+    cases, ok = [], True
+    try:
+        version = tsparse.typescript_version()
+        for label, src, want in _TS_CASES:
+            seen = {f.name for f in tsparse.analyze_source_code("fixture.ts", src).function_list}
+            liz = {f.name for f in lizard.analyze_file.analyze_source_code("fixture.ts", src).function_list}
+            cases.append({"case": label, "ok": want <= seen, "missing": sorted(want - seen),
+                          "lizard_missing": sorted(want - liz)})
+            ok = ok and want <= seen
+    except tsparse.TsParserUnavailable as e:
+        return {"stack": "harness typescript", "version": "", "ok": False, "error": str(e), "cases": []}
+    return {"stack": "harness typescript", "version": version, "ok": ok, "cases": cases}
 
 
 class ParserBlind(RuntimeError):
@@ -196,6 +250,14 @@ _ADVICE = (
 )
 
 
+def _ts_failure(probe: dict) -> str:
+    if probe.get("error"):
+        return f"the TypeScript parser is unavailable: {probe['error']}"
+    bad = "; ".join(f"{c['case']} (missing {c['missing']})" for c in probe["cases"] if not c["ok"])
+    return (f"the harness TypeScript parser (typescript {probe['version'] or '?'}) cannot see "
+            f"functions it must: {bad} — every front-end metric would undercount such files.")
+
+
 def require(cfg: dict, gated: bool) -> dict:
     """Fail-closed preflight for run_experiment. Checks the harness parser always, and
     the gate's parser when a gated condition is active. Returns the gate probe (for
@@ -207,6 +269,9 @@ def require(cfg: dict, gated: bool) -> dict:
             f"harness lizard {harness['version']} does not see "
             f"{sorted(_EXPECTED - set(harness['units_seen']))} in an @Entity/@Table "
             f"class — every structural metric would read 0 for such files.\n{_ADVICE}")
+    ts_probe = check_typescript()
+    if not ts_probe["ok"]:
+        raise ParserBlind(_ts_failure(ts_probe))
     if not gated:
         return {}
     # Resolve the SAME way score() does: config's cmd wins, else default_cmd(). The
@@ -241,6 +306,16 @@ def main() -> int:
           f"{harness['version']}: saw {harness['units_seen'] or 'NOTHING'}")
     ok = harness["ok"]
 
+    print("\nTypeScript parser self-test (shapes lizard 1.23.0 and 1.24.1 drop functions on)\n")
+    ts_probe = check_typescript()
+    if ts_probe.get("error"):
+        print(f"  [FAIL] {ts_probe['error']}")
+    for c in ts_probe["cases"]:
+        liz = f"lizard misses {c['lizard_missing']}" if c["lizard_missing"] else "lizard ok"
+        print(f"  [{'PASS' if c['ok'] else 'FAIL'}] {c['case']:<48} "
+              f"{'' if c['ok'] else 'missing ' + str(c['missing']) + '  '}({liz})")
+    ok = ok and ts_probe["ok"]
+
     if args.config:
         import yaml
         with open(args.config) as fh:
@@ -262,7 +337,7 @@ def main() -> int:
                       f"by different parsers.")
     if not ok:
         print("\n" + _ADVICE)
-    print(f"\n{'OK — both parsers see annotated classes.' if ok else 'FAIL — a parser is blind.'}")
+    print(f"\n{'OK — the Java and TypeScript parsers see every probed shape.' if ok else 'FAIL — a parser is blind.'}")
     return 0 if ok else 1
 
 

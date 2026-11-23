@@ -3,10 +3,12 @@
   "//astgrep": "ast-grep MUST come from here: an unrelated npm package also publishes the name",
   "//astgrep2": "`ast-grep` (v0.1.0, JS-only, no `scan`), and a global install of it shadows this one.",
   "//jscpd": "Pinned to the version the study started on — clone thresholds are version-sensitive.",
+  "//typescript": "Parses the TS/TSX layers (harness/tsparse.py) in place of lizard, whose TS reader drops functions.",
   "name": "ui-long-degradation-test-tools",
   "private": true,
   "dependencies": {
     "@ast-grep/cli": "0.45.3",
-    "jscpd": "5.0.14"
+    "jscpd": "5.0.14",
+    "typescript": "5.9.3"
   }
 }

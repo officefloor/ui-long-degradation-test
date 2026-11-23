@@ -62,7 +62,8 @@ UNIVERSAL_BASES: frozenset[str] = frozenset({
 
 # Known CONDITIONAL bases — not needed for classification (anything not universal is conditional),
 # but declared so the selftest can assert none drifted into "universal" by a typo, and so the
-# policy is legible. Prefix families (pmd_, ck_, wmcdist_, node_, fnpkg_) are matched separately.
+# policy is legible. Prefix families (pmd_, ck_, wmcdist_, node_, fnpkg_, propagation_) are matched
+# separately.
 CONDITIONAL_BASES: frozenset[str] = frozenset({
     "erosion", "wmc_max", "wmc_median", "n_containers",
     "hotspot_cc", "hotspot_nloc",
@@ -72,7 +73,7 @@ CONDITIONAL_BASES: frozenset[str] = frozenset({
     "reedit_rate", "reedit_body_lines", "reedit_prior_lines",  # reedit_stats: Lizard function overlap
     "impact_renames",                                          # Lizard+Jaccard function count
 })
-_CONDITIONAL_PREFIXES = ("pmd_", "ck_", "wmcdist_", "node_", "fnpkg_")
+_CONDITIONAL_PREFIXES = ("pmd_", "ck_", "wmcdist_", "node_", "fnpkg_", "propagation_")
 
 UNIVERSAL = "universal"
 CONDITIONAL = "conditional"

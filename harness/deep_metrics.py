@@ -608,15 +608,71 @@ def _closure(roots: list[dict], by_key: dict, by_name: dict,
     return seen
 
 
+# A public method declaration's name (constructors are dropped by the caller: name == class).
+_PUBLIC_METHOD_RE = re.compile(
+    r"^\s*public\s+(?:(?:static|final|synchronized|abstract|default)\s+)*(?:<[^>]*>\s+)?"
+    r"[\w<>\[\],.?\s]+?\s+(\w+)\s*\(", re.M)
+
+
+def _public_methods(worktree: str, by_key: dict, short: str) -> list[str]:
+    """Public method names of class `short`, read from its source file (the file a parsed
+    method of that class came from)."""
+    rec = next((r for r in by_key.values() if r.get("_cls") == short), None)
+    if rec is None:
+        return []
+    try:
+        src = open(os.path.join(worktree, rec["file"]), encoding="utf-8", errors="replace").read()
+    except OSError:
+        return []
+    return list(dict.fromkeys(m for m in _PUBLIC_METHOD_RE.findall(src) if m != short))
+
+
+def _wired_steps(text: str, class_rx: re.Pattern) -> list[tuple[str, Optional[str]]]:
+    """(class, method-or-None) for every step in one OfficeFloor composition YAML."""
+    try:
+        import yaml
+        doc = yaml.safe_load(text)
+    except Exception:                                     # noqa: BLE001 - fall back to the regex
+        doc = None
+    steps: list[tuple[str, Optional[str]]] = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            if isinstance(node.get("class"), str):
+                m = node.get("method")
+                steps.append((node["class"], m if isinstance(m, str) else None))
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    if doc is not None:
+        walk(doc)
+        return steps
+    return [(c, None) for c in class_rx.findall(text)]
+
+
 def _node_roots(worktree: str, by_key: dict, arm_cfg: dict) -> list[dict]:
-    """The handling nodes for this arm's create endpoint.
+    """The handling nodes of the arm: one per separately addressable unit of handling.
 
     Deliberately asymmetric, because the architectures are: OfficeFloor DECLARES its
-    pipeline, so each wired step is a node (`node_roots.wiring_file` + `node_method`);
-    Spring has no per-rule node -- the rules are interleaved inside one handler -- so its
-    single node is the `entry_handler` function. That asymmetry is the phenomenon being
-    measured, not a distortion of it: an arm only gets many nodes by actually having
-    separable rules. Any arm can opt in by declaring a wiring file."""
+    pipeline, so each wired step is a node (`node_roots.wiring_glob`); Spring has no per-rule
+    node -- the rules are interleaved inside the handler -- so its nodes are its handler
+    methods. That asymmetry is the phenomenon being measured, not a distortion of it: an arm
+    only gets more nodes than endpoints by actually having separable rules. Any arm can opt
+    in by declaring a wiring file.
+
+    A wired step's method is resolved the way OfficeFloor resolves it
+    (ComposeSectionSource.loadProcedure): the class's ONLY public method, else the step's
+    `method:` key. The step's own key is the function's NAME, not its method. `node_method`
+    is a last resort for a class with several public methods and no `method:`. Until
+    2026-11-23 `node_method` (`service`) was the only rule, which found 26 of 5,208 wired
+    steps across run 202610271-to's ten chains: chain 2's, and no other chain's.
+
+    With no wiring, `entry_handler` keeps the source's meaning: the single most complex
+    match. Failing that, every function matching the layer's `handler_pattern` is a node,
+    one per endpoint handler -- the reading of a multi-endpoint Spring app that matches
+    one-node-per-wired-step on the OfficeFloor side."""
     nr = arm_cfg.get("node_roots") or {}
     # UI-ARM: the source read ONE declarative wiring file. This arm wires one YAML file per
     # endpoint (officefloor/rest/api/<path>.<METHOD>.yml), so `wiring_glob` accepts a glob and
@@ -627,32 +683,44 @@ def _node_roots(worktree: str, by_key: dict, arm_cfg: dict) -> list[dict]:
         for pat in patterns:
             paths += sorted(glob.glob(os.path.join(worktree, pat), recursive=True))
         rx = re.compile(nr.get("class_regex", r"class:\s*([\w.]+)"))
-        method = nr.get("node_method", "service")
-        roots, seen_cls = [], set()
+        fallback = nr.get("node_method")
+        roots, seen = [], set()
         for path in paths:
             if not os.path.isfile(path):
                 continue
             text = open(path, encoding="utf-8", errors="replace").read()
-            for cls in dict.fromkeys(rx.findall(text)):       # ordered, de-duplicated
+            for cls, declared in _wired_steps(text, rx):
                 short = cls.split(".")[-1]
-                if short in seen_cls:
+                public = _public_methods(worktree, by_key, short)
+                if len(public) == 1:
+                    method = public[0]
+                elif declared:
+                    method = declared
+                elif fallback:
+                    method = fallback
+                else:
                     continue
                 rec = by_key.get((short, method))
-                if rec:
-                    seen_cls.add(short)
+                if rec and (short, method) not in seen:
+                    seen.add((short, method))
                     roots.append(rec)
         if roots:
             return roots
     pattern = arm_cfg.get("entry_handler")
-    if not pattern:
-        return []
-    rx = re.compile(pattern)
-    hits = [f for f in by_key.values() if rx.search(f"{f['file']}::{f['name']}")]
-    return [max(hits, key=lambda f: (f["cc"], f["nloc"]))] if hits else []
+    if pattern:
+        rx = re.compile(pattern)
+        hits = [f for f in by_key.values() if rx.search(f"{f['file']}::{f['name']}")]
+        return [max(hits, key=lambda f: (f["cc"], f["nloc"]))] if hits else []
+    pattern = arm_cfg.get("handler_pattern")
+    if pattern:
+        rx = re.compile(pattern)
+        return [f for f in by_key.values() if rx.search(f"{f['file']}::{f['name']}")]
+    return []
 
 
 def node_closure_stats(worktree: str, fns: list[dict], arm_cfg: dict,
-                       index: Optional[tuple[dict, dict]] = None) -> dict:
+                       index: Optional[tuple[dict, dict]] = None,
+                       adj: Optional[dict] = None) -> dict:
     """Per-node comprehension load, and how much of it each node owns.
 
     `node_cc_median` is the headline: the complexity reachable from a typical node, i.e.
@@ -670,7 +738,9 @@ def node_closure_stats(worktree: str, fns: list[dict], arm_cfg: dict,
     roots = _node_roots(worktree, by_key, arm_cfg)
     if not roots:
         return dict(blank)
-    per = [_closure([r], by_key, by_name) for r in roots]
+    if adj is None:                     # once, not per root: a run can wire hundreds of nodes
+        adj = call_adjacency(by_key, by_name)
+    per = [_closure([r], by_key, by_name, adj) for r in roots]
     cc_of = lambda keys: sum(by_key[k]["cc"] for k in keys if k in by_key)
     ccs = sorted(cc_of(s) for s in per)
     reach = Counter(k for s in per for k in s)          # how many nodes reach each method
@@ -692,6 +762,73 @@ def node_closure_stats(worktree: str, fns: list[dict], arm_cfg: dict,
         "node_exclusive_share": excl_share,
         "node_path_cc": cc_of(union),
         "node_path_methods": len(union),
+    }
+
+
+# PORTED 2026-11-23 from spring-petclinic-rest-long-degradation-test harness/placement.py
+# (`propagation_cost`), verbatim but for this docstring's first line. It is one of the eleven
+# placement metrics of the predecessor's conservation result (Sagenschneider 2026, Table 4).
+def propagation_cost(fns: list[dict], adj: dict) -> dict:
+    """MacCormack, Rusnak & Baldwin (2006) propagation cost over the FILE graph (JAVA ONLY:
+    it reads `call_adjacency`).
+
+    Density of the transitive closure of the file-level dependency matrix: the
+    expected fraction of the system reachable from a randomly chosen file, i.e.
+    how far a change propagates. Lower = better modularised.
+
+    TWO CAVEATS, both load-bearing, both to be published with the number:
+      1. The n^2 denominator means an arm that splits the same code over more files
+         scores lower for free. `propagation_fanout_median` / `_max` are the raw
+         reachable-file counts and are NOT normalised, so they show whether the
+         dependency structure really differs or only the packaging does.
+      2. It inherits `call_adjacency`'s conservative resolution, which drops every
+         call it cannot prove. MacCormack reports 10-60% for real systems; values
+         an order of magnitude below that mean edges are missing, not that the
+         design is exceptional. Read it as a BETWEEN-ARM comparison only.
+    """
+    files = sorted({f["file"] for f in fns})
+    if not files:
+        return {"propagation_cost": None, "propagation_fanout_median": None,
+                "propagation_fanout_max": None, "propagation_files": None}
+    idx = {f: i for i, f in enumerate(files)}
+    file_of = {f["_key"]: f["file"] for f in fns if "_key" in f}
+    n = len(files)
+    fadj: list[set[int]] = [set() for _ in range(n)]
+    for src_key, callees in adj.items():
+        sf = file_of.get(src_key)
+        if sf is None:
+            continue
+        s = idx[sf]
+        for ck in callees:
+            cf = file_of.get(ck)
+            if cf is not None and idx[cf] != s:
+                fadj[s].add(idx[cf])
+    reach_counts = []
+    visible = 0
+    for s in range(n):
+        seen = {s}
+        stack = [s]
+        while stack:
+            u = stack.pop()
+            for v in fadj[u]:
+                if v not in seen:
+                    seen.add(v)
+                    stack.append(v)
+        # MacCormack et al. (2006) propagation cost is the density of the visibility
+        # matrix V = Σ Aⁱ including A⁰ = I, so each file reaches ITSELF. Counting `seen`
+        # whole keeps that diagonal; omitting it subtracted a per-arm 1/n term, which
+        # differs between arms of different n and is the only comparison this metric is
+        # used for. `reach_counts` (fanout) keeps the self-exclusive out-degree.
+        visible += len(seen)
+        reach_counts.append(len(seen) - 1)
+    reach_counts.sort()
+    mid = n // 2
+    median = float(reach_counts[mid]) if n % 2 else (reach_counts[mid - 1] + reach_counts[mid]) / 2
+    return {
+        "propagation_cost": round(visible / (n * n), 6),
+        "propagation_fanout_median": round(median, 2),
+        "propagation_fanout_max": reach_counts[-1],
+        "propagation_files": n,
     }
 
 

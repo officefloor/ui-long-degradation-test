@@ -45,9 +45,9 @@ import re
 import statistics
 import subprocess
 
-import lizard
 import yaml
 
+from . import tsparse
 from .cumulative_impact import evolve_branches, latest_run_id
 
 # Generated sources. Regenerated wholesale from openapi.yml, so they say nothing
@@ -115,7 +115,7 @@ def classify(path: str, code: str) -> str:
     Splitting per declared type would double-count that idiomatic pairing.
     """
     try:
-        fns = list(lizard.analyze_file.analyze_source_code(path, code).function_list)
+        fns = list(tsparse.analyze_source_code(path, code).function_list)
     except Exception:
         return "unparsed"
 
@@ -228,7 +228,7 @@ def classify_angular(path: str, code: str) -> str:
     Angular itself dispatches on; `route-config` is checked before the rest because a routes file
     carries no decorator and would otherwise fall through to `module`."""
     try:
-        lizard.analyze_file.analyze_source_code(path, code)
+        tsparse.analyze_source_code(path, code)
     except Exception:
         return "unparsed"
     probe = _strip_comments(code)
@@ -361,7 +361,7 @@ def compile_vocabulary(spec, where: str = "stack.yaml"):
     def classify_configured(path: str, code: str) -> str:
         if require_parse:
             try:
-                lizard.analyze_file.analyze_source_code(path, code)
+                tsparse.analyze_source_code(path, code)
             except Exception:              # noqa: BLE001 - any parse failure is "unparsed"
                 return "unparsed"
         probe = code if comments == "none" else _strip_comments(code, markup=(comments == "markup"))
@@ -423,7 +423,7 @@ def classify_frontend(path: str, code: str) -> str:
     specific first: a route file that also queries is a `route`, because the route is what
     makes it addable without editing anything."""
     try:
-        lizard.analyze_file.analyze_source_code(path, code)
+        tsparse.analyze_source_code(path, code)
     except Exception:
         return "unparsed"
     probe = _strip_comments(code)

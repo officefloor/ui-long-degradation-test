@@ -34,9 +34,7 @@ import subprocess
 from collections import defaultdict
 from typing import Callable, Optional
 
-import lizard
-
-from . import dataflow, placement
+from . import dataflow, placement, tsparse
 
 CC_THRESHOLD = 10
 IMPACT_RENAME_JACCARD = 0.6
@@ -124,7 +122,7 @@ def functions(root: str, globs: list[str]) -> list[dict]:
     for rel in _list_files(root, match):
         path = os.path.join(root, rel)
         try:
-            analysis = lizard.analyze_file(path)
+            analysis = tsparse.analyze_file(path)
         except Exception:
             continue
         for fn in analysis.function_list:
@@ -193,7 +191,7 @@ def _parse_blob(worktree: str, ref: str, path: str) -> dict:
     """name -> {cc,nloc,s,e,body} for functions in path@ref (body = stripped line set)."""
     try:
         code = _git(worktree, ["show", f"{ref}:{path}"])
-        fl = lizard.analyze_file.analyze_source_code(path, code).function_list
+        fl = tsparse.analyze_source_code(path, code).function_list
     except Exception:
         return {}
     L = code.splitlines()
@@ -793,12 +791,21 @@ def compute_all(worktree: str, app_cfg: dict, tools: dict, base_commit: str,
         # is gated on the LANGUAGE. For any other backend the node columns are blank — the
         # architecture has no wired nodes this parser can see, which is not the same as zero.
         if "java" in langs and fns:
-            for k, v in deep_metrics.node_closure_stats(worktree, fns, opts).items():
+            # One call index and one call graph for the node closures and propagation cost,
+            # so the two read the same resolution (deep_metrics.call_adjacency).
+            index = deep_metrics._call_index(worktree, fns)
+            adj = deep_metrics.call_adjacency(*index)
+            for k, v in deep_metrics.node_closure_stats(worktree, fns, opts, index=index,
+                                                        adj=adj).items():
+                row[f"{lyr}_{k}"] = v
+            for k, v in deep_metrics.propagation_cost(fns, adj).items():
                 row[f"{lyr}_{k}"] = v
         else:
             for k in ("node_count", "node_cc_median", "node_cc_mean", "node_cc_p90",
                       "node_cc_max", "node_methods_median", "node_exclusive_share",
-                      "node_path_cc", "node_path_methods"):
+                      "node_path_cc", "node_path_methods", "propagation_cost",
+                      "propagation_fanout_median", "propagation_fanout_max",
+                      "propagation_files"):
                 row[f"{lyr}_{k}"] = None
 
         if prev_ref:
