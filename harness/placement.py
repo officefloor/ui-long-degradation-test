@@ -330,16 +330,11 @@ _CK_AGGREGATE = ["cbo", "rfc", "lcom", "lcom*", "tcc", "lcc", "dit", "fanin", "f
 
 
 def ck_metrics(worktree: str, src_dirs: list[str], ck_jar: str,
-               java_bin: str = "java", timeout: int = 900,
-               fns: Optional[list[dict]] = None, adj: Optional[dict] = None) -> Optional[dict]:
+               java_bin: str = "java", timeout: int = 900) -> Optional[dict]:
     """Per-class C&K metrics via the CK tool, aggregated (mean/max) + WMC distribution.
     Returns None (never zeros) if CK did not run — a blank column that `series_by_chain`
     drops, rather than a 0 that would flatten a trajectory. CK parses SOURCE (Eclipse JDT),
-    no compile, so it runs on a materialised tree exactly like lizard.
-
-    With the layer's lizard records and call adjacency (`fns`, `adj`), CK's per-method
-    field use also feeds the implicit-data-reach and dependency-surplus columns
-    (harness.dataflow.data_reach)."""
+    no compile, so it runs on a materialised tree exactly like lizard."""
     if not ck_jar or not os.path.isfile(ck_jar):
         return None
     import csv as _csv
@@ -347,8 +342,6 @@ def ck_metrics(worktree: str, src_dirs: list[str], ck_jar: str,
     import tempfile
     out_dir = tempfile.mkdtemp(prefix="ck_")
     rows: list[dict] = []
-    methods: list[dict] = []
-    fields: list[dict] = []
     try:
         for d in src_dirs:
             target = os.path.join(worktree, d)
@@ -369,11 +362,6 @@ def ck_metrics(worktree: str, src_dirs: list[str], ck_jar: str,
                 return None
             with open(cls_csv, encoding="utf-8", errors="replace") as fh:
                 rows.extend(list(_csv.DictReader(fh)))
-            for name, into in (("method.csv", methods), ("field.csv", fields)):
-                path = os.path.join(out_dir, name)
-                if os.path.isfile(path):
-                    with open(path, encoding="utf-8", errors="replace") as fh:
-                        into.extend(list(_csv.DictReader(fh)))
             for leftover in ("class.csv", "method.csv", "field.csv", "variable.csv"):
                 try:
                     os.remove(os.path.join(out_dir, leftover))
@@ -404,9 +392,6 @@ def ck_metrics(worktree: str, src_dirs: list[str], ck_jar: str,
     wmc_vals = col("wmc")
     out["ck_wmc_total"] = round(sum(wmc_vals), 2) if wmc_vals else None
     out.update(distribution_block(wmc_vals, "wmcdist_class"))
-    if fns is not None and adj is not None:
-        from .dataflow import data_reach
-        out.update(data_reach(worktree, rows, methods, fields, fns, adj))
     return out
 
 

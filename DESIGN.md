@@ -50,9 +50,10 @@ Two references shape the design.
   the same loop. The domain-free design keeps the result from being about OfficeFloor or any one
   framework, so it can stand as a general benchmark that any architecture runs against.
 
-The hypothesis for why an architecture would resist is the additive-and-local one, stated as the
-sinews hypothesis in docs/PLAN.md §1: an architecture that takes data off the control flow keeps
-complexity from collecting where the data is. The architecture that makes the additive path the
+The hypothesis for why an architecture would resist is the additive-and-local one, stated in
+docs/PLAN.md §1: an additive architecture keeps complexity spread where a mutative one
+concentrates it (why, through data coupled to the control flow, is the placement-gravity study's
+question, not this harness's). The architecture that makes the additive path the
 path of least resistance, and the reach-across path structurally hard or loud, is the one that
 survives a long run of coupled changes. The stream is built to punish reach-across, by making
 later changes re-enter earlier definitions and relationships (docs/STREAM.md §1, §2).
@@ -375,6 +376,22 @@ arrow in `.map`, and anonymous units are hard to track across hundreds of commit
 drift is lost when it re-anonymizes. Stable unit identity matters for a trajectory study. Hold the
 agent, the base shell and the gates identical across a run, so the only variable is the sequence of
 English requests, and, if the intervention study runs, the gating condition (Section 10).
+
+### Data-flow and reach measures, removed 2026-11-23
+
+This harness confirms the additive-against-mutative difference (docs/PLAN.md §1); why it arises,
+data coupled to the control flow, is the placement-gravity study's question. The `harness/dataflow`
+families were removed so the two do not answer it twice with different instruments: tramp data
+(`df_*`, `dfdata_*`, `dfcol_*`), data on call edges and type co-travel, implicit data reach
+(`dr*_*`), dependency surplus (`dep_*`) and reach uptake (`reach_*`, `reach_arrivals.json`). Two
+defects found that day, before Run B was read, were part of the reason: the tramp rule counted
+handing a value to any call, a JDBC setter or a response sender included, as threading it on; and
+its entry/helper split found OfficeFloor's wired functions only when the method was named `service`,
+so 9 of Run A's 10 TanStack/OfficeFloor chains had no entries. Placement-gravity's bindings exclude
+injected parameters by rule and count only calls to the application's own methods. Signature churn
+(`sig_*`), which says whether a change widens existing signatures or adds functions, is an
+additive-against-mutative measure and stays, in `harness/signatures.py`. Runs analysed before the
+removal keep those columns in their records; nothing reads them.
 
 ---
 

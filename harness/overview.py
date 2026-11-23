@@ -55,9 +55,9 @@ FIELDS = [
     ("frontend_dup_density", "Front-end duplicated lines (share of LOC)"),
     ("backend_erosion", "Backend erosion (whole-layer, location-blind)"),
     ("backend_impact_composite", "Backend blast-radius impact"),
-    ("backend_reach_avail_share", "Backend: share of system types a method can reach"),
-    ("backend_reach_shortcut_share", "Backend: new uses already in reach (shortcuts)"),
-    ("backend_dep_surplus_share", "Backend: collaborators in scope but unused"),
+    ("backend_impact_new_files", "Backend: new files per checkpoint"),
+    ("backend_reedit_lines_rate", "Backend: settled lines re-edited"),
+    ("backend_cum_change_hhi", "Backend: change concentration (cumulative HHI)"),
     ("cost_usd", "Agent cost per checkpoint (USD)"),
 ]
 
