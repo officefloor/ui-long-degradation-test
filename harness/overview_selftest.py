@@ -61,16 +61,57 @@ def _check():
     # no cross-model architecture pair (m1 tanstack vs m2 react, etc.)
     assert not any("architecture" == k and a[1] != b[1] for k, a, b in prs)
 
-    # judge(): architecture is marked (universal verdict); a backend contrast is descriptive only.
+    # judge(): architecture and Run B's crossed pairs are marked; paradigm and `mixed` are not.
     out = "\n".join(overview.judge(rows))
     assert "architecture:" in out and "cross-arm verdict (universal metrics)" in out
-    assert "backend:" in out and "descriptive (no direction pre-declared for a backend contrast)" in out
-    # the descriptive backend table must NOT carry a predicted/verdict column.
+    for marked in ("backend: tanstack-officefloor/gated − tanstack-spring/gated",
+                   "backend: angular-officefloor/gated − angular-spring/gated",
+                   "framework: tanstack-officefloor/gated − angular-officefloor/gated",
+                   "framework: tanstack-spring/gated − angular-spring/gated"):
+        assert f"### {marked}  [m1] — cross-arm verdict" in out, f"not marked: {marked}"
+        assert f"### {marked}  [m1] — descriptive" not in out, f"marked AND descriptive: {marked}"
+    assert "backend: tanstack-officefloor/gated − tanstack-mixed/gated  [m1] — descriptive" in out
+    assert "paradigm: tanstack-spring/gated − htmx-spring/gated  [m1] — descriptive" in out
+    # the descriptive tables must NOT carry a predicted/verdict column.
     assert "| metric | tier | A | B | A − B | rel |" in out
-    # counter-signals, if any, come only from gate/architecture (never framework/paradigm/backend).
+    # counter-signals never come from a descriptive contrast.
     for line in out.splitlines():
-        if line.startswith("| framework:") or line.startswith("| paradigm:") or line.startswith("| backend:"):
+        if line.startswith("| paradigm:") or "mixed/" in line and line.startswith("| backend:"):
             assert False, f"a descriptive contrast leaked into counter-signals: {line}"
+
+    # The pre-registration is frozen here: editing BACKEND_INJECTION_EXPECTATION after Run B is read
+    # must also edit this test, so the change shows in review. Every name was checked against the
+    # columns of results/overview/records.all.csv when declared (a typo would never be judged).
+    from . import analyze
+    cols = {"backend_hot_share", "backend_reedit_lines_rate", "backend_impact_new_files",
+            "backend_dup_density", "cost_usd",
+            "backend_dfdata_tramp_ratio", "backend_reach_shortcut_share",
+            "backend_dep_surplus_share", "backend_wmc_max",
+            "backend_ccdist_file_gini", "backend_ccdist_file_top1", "backend_ccdist_file_hhi",
+            "backend_wmcdist_class_hhi", "backend_cum_change_hhi",
+            "backend_total_cc", "backend_pmd_cognitive_total", "backend_ck_wmc_total"}
+    assert set(analyze.BACKEND_INJECTION_EXPECTATION) == cols
+    fw = analyze.FRAMEWORK_INJECTION_EXPECTATION
+    assert all(fw[k] == v for k, v in analyze.ARCH_EXPECTATION.items()), "framework drifted from ARCH"
+    assert set(fw) - set(analyze.ARCH_EXPECTATION) == {
+        "frontend_ccdist_file_top1", "frontend_ccdist_file_hhi", "frontend_cum_change_hhi"}
+
+    # NOT_JUDGED: correctness and whole-layer erosion are never marked, even where an older
+    # declaration (ARCH, GATE) carries them, and are shown as levels beside the contrast instead.
+    for f in ("true_regressions", "strict_pass", "frontend_erosion", "backend_erosion"):
+        assert f in analyze.NOT_JUDGED
+    rows2 = [dict(r, true_regressions=(3 if "officefloor" in r["stack"] else 1),
+                  backend_erosion=(0.5 if "officefloor" in r["stack"] else 0.2)) for r in rows]
+    out2 = "\n".join(overview.judge(rows2))
+    for line in out2.splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if cells and cells[0] in analyze.NOT_JUDGED:
+            assert "match" not in line and "CONTRADICTS" not in line and "no diff" not in line, line
+        if line.startswith("| backend:") or line.startswith("| framework:") or line.startswith("| gate:"):
+            assert not any(f"| {f} |" in line for f in analyze.NOT_JUDGED), f"judged: {line}"
+    assert "Not judged (NOT_JUDGED)" in out2
+    assert "| true_regressions | correctness: errors, descriptive only |" in out2
+    assert "| backend_erosion | location-blind: reads placement the wrong way |" in out2
 
 
 def main() -> int:

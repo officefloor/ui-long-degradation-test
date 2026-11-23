@@ -45,7 +45,7 @@ except Exception:                                        # noqa: BLE001 - option
 FIELDS = [
     ("strict_pass", "Strict pass (per checkpoint)"),
     ("true_regressions", "True regressions"),
-    ("frontend_erosion", "Front-end erosion"),
+    ("frontend_erosion", "Front-end erosion (whole-layer, location-blind)"),
     ("frontend_impact_composite", "Front-end blast-radius impact"),
     ("frontend_impact_mutation", "Front-end impact: MUTATION"),
     ("frontend_impact_addition", "Front-end impact: ADDITION"),
@@ -53,7 +53,7 @@ FIELDS = [
     ("frontend_wmc_handler", "Front-end entry-surface WMC"),
     ("frontend_hot_share", "Front-end churn in its 3 hottest files"),
     ("frontend_dup_density", "Front-end duplicated lines (share of LOC)"),
-    ("backend_erosion", "Backend erosion"),
+    ("backend_erosion", "Backend erosion (whole-layer, location-blind)"),
     ("backend_impact_composite", "Backend blast-radius impact"),
     ("backend_reach_avail_share", "Backend: share of system types a method can reach"),
     ("backend_reach_shortcut_share", "Backend: new uses already in reach (shortcuts)"),
@@ -189,9 +189,11 @@ MATERIAL_REL = 0.10
 #   framework    : React vs Angular, same backend
 #   paradigm     : SPA vs server-rendered hypermedia (htmx), same backend
 #   backend      : OfficeFloor (or the method-split mix) vs plain Spring, same front end
-# Only `architecture` carries a directional expectation (ARCH_EXPECTATION, a set of FRONT-END
-# metrics); framework / paradigm / backend contrasts have no pre-declared per-metric direction and
-# are reported descriptively — marking one would manufacture a signal the study never predicted.
+# `architecture` carries a directional expectation (ARCH_EXPECTATION, a set of FRONT-END metrics),
+# and so do Run B's four crossed contrasts (CONTRAST_SPEC below): OfficeFloor vs Spring and
+# TanStack vs Angular. The rest (paradigm, and the `mixed` backend) have no pre-declared per-metric
+# direction and are reported descriptively — marking one would manufacture a signal the study
+# never predicted.
 # Stacks match by canonical short name (the "officehq-" prefix optional); a contrast whose two arms
 # are not both present in the data is simply skipped.
 CONTRASTS = [
@@ -206,6 +208,16 @@ CONTRASTS = [
     ("backend",      "tanstack-officefloor", "tanstack-mixed"),
     ("backend",      "tanstack-spring",      "tanstack-mixed"),
 ]
+
+# Which declared contrasts carry a direction, by (kind, A, B). A contrast absent here is
+# descriptive. Named per pair, not per kind, because a kind is not one claim: `backend` also
+# holds the `mixed` pairs, for which nothing was predicted.
+CONTRAST_SPEC = {
+    ("backend",   "tanstack-officefloor", "tanstack-spring"): "BACKEND_INJECTION_EXPECTATION",
+    ("backend",   "angular-officefloor",  "angular-spring"):  "BACKEND_INJECTION_EXPECTATION",
+    ("framework", "tanstack-officefloor", "angular-officefloor"): "FRAMEWORK_INJECTION_EXPECTATION",
+    ("framework", "tanstack-spring",      "angular-spring"):  "FRAMEWORK_INJECTION_EXPECTATION",
+}
 
 
 def _short(stack: str) -> str:
@@ -249,7 +261,7 @@ def pairs(rows: list[dict]):
 
 def judge(rows: list[dict]) -> list[str]:
     """Every declared expectation, checked against every comparison the data supports."""
-    from .analyze import ARCH_EXPECTATION, GATE_EXPECTATION, expectation_mark
+    from .analyze import ARCH_EXPECTATION, GATE_EXPECTATION, NOT_JUDGED, expectation_mark, judged
 
     by_key: dict[tuple, list[dict]] = defaultdict(list)
     for r in rows:
@@ -288,9 +300,29 @@ def judge(rows: list[dict]) -> list[str]:
                 f"{'match' if not mark else ('CONTRADICTS' if mark == '!' else 'no diff')} |")
         return (cell, mark, pred, d)
 
-    # Only `gate` and `architecture` carry a pre-declared per-metric direction; the other
-    # cross-arm contrasts are reported descriptively (levels only, no marks).
+    # `gate`, `architecture` and the pairs in CONTRAST_SPEC carry a pre-declared per-metric
+    # direction; the other cross-arm contrasts are reported descriptively (levels only, no marks).
+    from . import analyze as _an
     KIND_SPEC = {"gate": GATE_EXPECTATION, "architecture": ARCH_EXPECTATION}
+
+    def _spec(kind, a, b):
+        named = CONTRAST_SPEC.get((kind, _short(a[0]), _short(b[0])))
+        return getattr(_an, named) if named else KIND_SPEC.get(kind)
+
+    _HEAD_NJ = ["| metric | why not judged | A | B | A − B | rel |",
+                "|---|---|---:|---:|---:|---:|"]
+
+    def _not_judged(a, b):
+        """The NOT_JUDGED fields as levels beside a marked contrast: shown, never marked."""
+        out = []
+        for field, why in NOT_JUDGED.items():
+            r = _desc_row(a, b, field)
+            if r is not None:
+                cells = r.split(" | ")
+                cells[1] = why          # the tier column becomes the reason
+                out.append(" | ".join(cells))
+        return (["Not judged (NOT_JUDGED): shown as levels, never marked.", ""] + _HEAD_NJ + out + [""]
+                if out else [])
     _HEAD_DESC = ["| metric | tier | A | B | A − B | rel |",
                   "|---|:--:|---:|---:|---:|---:|"]
 
@@ -309,12 +341,12 @@ def judge(rows: list[dict]) -> list[str]:
     counter: list[tuple] = []
     for kind, a, b in pairs(rows):
         label = (f"{_short(a[0])}/{a[2]} − {_short(b[0])}/{b[2]}  [{a[1]}]")
-        spec_map = KIND_SPEC.get(kind)
+        spec_map = _spec(kind, a, b)
         if kind == "gate":
             # Same stack, same architecture: every metric is the SAME construct, so there is no
             # cross-arm tiering to apply — one table, every row counted.
             body = []
-            for field in sorted(spec_map):
+            for field in sorted(judged(spec_map)):
                 r = _judge_field(a, b, field, spec_map[field])
                 if r is None:
                     continue
@@ -323,14 +355,14 @@ def judge(rows: list[dict]) -> list[str]:
                 if mark:
                     counter.append((kind, label, field, _pred, _d, mark))
             if body:
-                L += [f"### {kind}: {label}", ""] + _HEAD + body + [""]
+                L += [f"### {kind}: {label}", ""] + _HEAD + body + [""] + _not_judged(a, b)
         elif spec_map is not None:
-            # `architecture` (additive vs mutative front end): UNIVERSAL metrics headline the
+            # `architecture` and the CONTRAST_SPEC pairs: UNIVERSAL metrics headline the
             # verdict and are the ONLY ones counted as cross-arm (dis)confirmations; CONDITIONAL
             # metrics are shown as diagnostics (anchored to a per-arm unit or needing a parser some
             # arms lack), never a global ranking — the Option A policy (harness.metric_tiers).
             uni, cond = [], []
-            for field in sorted(spec_map):
+            for field in sorted(judged(spec_map)):
                 r = _judge_field(a, b, field, spec_map[field])
                 if r is None:
                     continue
@@ -349,8 +381,10 @@ def judge(rows: list[dict]) -> list[str]:
                       "Anchored to a per-arm unit or needing a parser some arms lack, so a cross-arm gap",
                       "here is not apples-to-apples: read within an arm, and only across arms that share",
                       "the construct. Not counted as a cross-arm (dis)confirmation.", ""] + _HEAD + cond + [""]
+            if uni or cond:
+                L += _not_judged(a, b)
         else:
-            # framework / paradigm / backend: no per-metric direction was pre-declared, so report
+            # paradigm / mixed backend: no per-metric direction was pre-declared, so report
             # levels only — never marked against an expectation (that would be a manufactured
             # signal). Tier-tagged so a reader still knows which gaps are cross-arm comparable.
             rows_u = [x for x in (_desc_row(a, b, f) for f, _ in FIELDS if metric_tiers.is_universal(f)) if x]
@@ -369,11 +403,20 @@ def judge(rows: list[dict]) -> list[str]:
             "The comparisons are PRE-REGISTERED (harness.overview CONTRASTS) so each isolates ONE",
             "dimension; a pair that would vary two things at once is not formed. `gate` holds the",
             "stack and varies the condition (GATE_EXPECTATION); `architecture` holds framework and",
-            "backend and varies the additive-vs-mutative FRONT END (ARCH_EXPECTATION). Those two",
-            "carry a pre-declared per-metric direction, so the harness marks its own",
-            "disconfirmations. `framework`, `paradigm` and `backend` contrasts have NO pre-declared",
-            "direction and are reported descriptively (levels only) — marking one would manufacture",
-            "a signal the study never predicted.",
+            "backend and varies the additive-vs-mutative FRONT END (ARCH_EXPECTATION). Run B's",
+            "crossed contrasts, OfficeFloor − Spring under one front end",
+            "(BACKEND_INJECTION_EXPECTATION) and TanStack − Angular over one back end",
+            "(FRAMEWORK_INJECTION_EXPECTATION), were declared 2026-11-23, after Run A and before",
+            "Run B was read. These carry a pre-declared per-metric direction, so the harness marks",
+            "its own disconfirmations. The other contrasts (`paradigm`, the `mixed` backend) have NO",
+            "pre-declared direction and are reported descriptively (levels only) — marking one",
+            "would manufacture a signal the study never predicted.",
+            "",
+            "Two kinds of field are never marked, whatever a declaration says (analyze.NOT_JUDGED):",
+            "correctness, because a regression is a mistake and mistakes are effectively random, so",
+            "a count of them shows a trend toward riskier and no more; and whole-layer erosion,",
+            "which is location-blind and reads an additive arm's spread-out leaf algorithms as",
+            "worse (Sagenschneider 2026, §5). Both are shown as levels beside each contrast.",
             "",
             "These are LEVELS (means over every checkpoint of every chain). There is no significance",
             "test across stacks here and none is implied: with few chains per series the within-arm",

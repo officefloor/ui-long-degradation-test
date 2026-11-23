@@ -1103,6 +1103,88 @@ ARCH_EXPECTATION = {
     "cost_usd": (+1, "level"),                    # more units means more agent work
 }
 
+# ── Run B's contrasts (docs/PLAN.md §2.2), declared 2026-11-23 ─────────────────────────────────
+# Run B crosses Run A's pairing (Angular/OfficeFloor beside TanStack/Spring), which forms four
+# one-dimension contrasts: two `backend` (OfficeFloor vs Spring under one front end) and two
+# `framework` (TanStack vs Angular over one back end). Until now both kinds were descriptive,
+# so the run designed to test the hypothesis would have tested nothing. The directions are taken
+# from the PLAN §1 hypothesis: function injection removes sinews, dependency injection does
+# half the job, so complexity stays more spread on the more-injected side while its AMOUNT is
+# conserved (the predecessor's result).
+#
+# HONESTY NOTE: declared after Run A (202610271) was analysed and BEFORE any of Run B was read.
+# Run A forms none of these contrasts, but its levels hinted at some of them. The entries follow
+# the hypothesis, not Run A, and where a Run A hint ran against the hypothesis the hypothesis'
+# direction is declared anyway, so that a repeat in Run B shows up as a counter-signal.
+#
+# What is NOT declared, and why (NOT_JUDGED below): correctness, and whole-layer erosion.
+
+# `backend` contrast, oriented `officefloor − spring` with the front end held.
+BACKEND_INJECTION_EXPECTATION = {
+    # UNIVERSAL, counted in the verdict.
+    "backend_hot_share": (-1, "level"),           # churn not concentrated in a few files
+    "backend_reedit_lines_rate": (-1, "level"),   # settled code is rewritten less
+    "backend_impact_new_files": (+1, "level"),    # changes arrive as new units
+    "backend_dup_density": (+1, "level"),         # the declared RISK of adding instead of editing
+    "cost_usd": (+1, "level"),                    # more units means more agent work
+    # CONDITIONAL, shown as diagnostics. These are the mechanism, sinews and the concentration they
+    # attract, so they are declared even though they are not ranked across arms.
+    "backend_dfdata_tramp_ratio": (-1, "level"),  # less data threaded down the call chain
+    "backend_reach_shortcut_share": (-1, "level"),  # attraction: fewer uses of data already held
+    "backend_dep_surplus_share": (-1, "level"),   # fewer collaborators in scope but unused
+    # Placement: where the complexity sits (the predecessor's placement family).
+    "backend_wmc_max": (-1, "level"),
+    "backend_ccdist_file_gini": (-1, "level"),
+    "backend_ccdist_file_top1": (-1, "level"),
+    "backend_ccdist_file_hhi": (-1, "level"),
+    "backend_wmcdist_class_hhi": (-1, "level"),
+    "backend_cum_change_hhi": (-1, "level"),
+    # Amount is conserved: the architecture moves complexity, it does not remove the work.
+    "backend_total_cc": (0, "level"),
+    "backend_pmd_cognitive_total": (0, "level"),
+    "backend_ck_wmc_total": (0, "level"),
+}
+
+# `framework` contrast, oriented `tanstack − angular` with the back end held. TanStack is the
+# additive front end and Angular the dependency-injected one (PLAN §2.1), so this is the
+# architecture thesis on the screen: ARCH_EXPECTATION, derived from it so the two cannot drift,
+# plus the front end's placement family, which ARCH_EXPECTATION predates.
+FRAMEWORK_INJECTION_EXPECTATION = {
+    **ARCH_EXPECTATION,
+    "frontend_ccdist_file_top1": (-1, "level"),
+    "frontend_ccdist_file_hhi": (-1, "level"),
+    "frontend_cum_change_hhi": (-1, "level"),
+}
+
+# ── Never judged against a direction, whatever a declaration above says ──────────────────────
+# Fields listed here are reported DESCRIPTIVELY wherever expectations are marked (analyze's
+# between-condition table, every overview contrast), even where an older declaration carries
+# them; the declarations are left as written, as the record of what was once claimed.
+#
+# Correctness: a regression or a failed spec is a mistake. A non-deterministic agent, like a
+# person, makes mistakes, and while a structure can raise the RISK of one, which mistake is
+# made is effectively random. A count of errors can show a trend toward riskier, as a level
+# beside the others; it cannot confirm or refute a structural claim.
+#
+# Whole-layer erosion (SlopCodeBench's Eq. 3): location-blind by construction. It cannot tell a
+# CC of nineteen in a god method from the same nineteen in an isolated function, so an additive
+# arm that spreads its irreducible leaf algorithms over more units scores WORSE on it. The
+# predecessor (Sagenschneider 2026, §5 "A location-blind measure does not point this way")
+# showed it reading the wrong way and dropped it; placement metrics carry that claim.
+NOT_JUDGED = {
+    "strict_pass": "correctness: errors, descriptive only",
+    "iso_pass": "correctness: errors, descriptive only",
+    "regressions": "correctness: errors, descriptive only",
+    "true_regressions": "correctness: errors, descriptive only",
+    "frontend_erosion": "location-blind: reads placement the wrong way",
+    "backend_erosion": "location-blind: reads placement the wrong way",
+}
+
+
+def judged(spec_map: dict) -> dict:
+    """The declaration minus what is never judged (NOT_JUDGED)."""
+    return {f: s for f, s in spec_map.items() if f not in NOT_JUDGED}
+
 
 def _level_mean(rows: list[dict], field: str):
     """The field's mean over every row of a group — the END-STATE half of a claim."""
@@ -1402,7 +1484,8 @@ def write_summary(rows: list[dict], run_id: str, gammas: list[float], out_dir: s
               "`exp` is the PRE-DECLARED expected direction (GATE_EXPECTATION); `!` marks a result",
               "that contradicts it and `~` one where a predicted difference did not appear. Both are",
               "collected below. A direction only counts when its CI excludes 0 — an unresolved",
-              "difference is not a contradiction.", "",
+              "difference is not a contradiction. Correctness and whole-layer erosion carry no `exp`",
+              "(NOT_JUDGED): errors are descriptive only, and erosion cannot see placement.", "",
               "| metric | slope diff | CI low | CI high | excl 0 | level diff | exp |",
               "|---|---:|---:|---:|:--:|---:|:--:|"]
         counter = []
@@ -1414,7 +1497,7 @@ def write_summary(rows: list[dict], run_id: str, gammas: list[float], out_dir: s
             if math.isnan(m) and ldiff is None:
                 continue
             excl = "yes" if (not math.isnan(lo) and (lo > 0 or hi < 0)) else "no"
-            spec = GATE_EXPECTATION.get(field)
+            spec = None if field in NOT_JUDGED else GATE_EXPECTATION.get(field)
             # The declared dimension decides WHICH observation is judged; judging a level claim
             # by its slope is a category error that manufactures false counter-signals.
             if spec is None:
