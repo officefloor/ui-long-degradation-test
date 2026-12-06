@@ -98,10 +98,13 @@ for raw in "${REPOS[@]}"; do
   fi
 
   # A dirty worktree means a branch tip may not reflect the finished chain. The harness
-  # keeps a worktree per chain under paths.work_root, so check all of them.
+  # keeps a worktree per chain under paths.work_root, so check all of them. Skip
+  # runs/<run_id>/testing: it is the gate's detached scratch checkout (no branch to push),
+  # its build empties src/main/resources/static, and the next test job resets it anyway.
   dirty=0
   while read -r wt; do
     [ -n "$wt" ] && [ -d "$wt" ] || continue
+    case "$wt" in */runs/*/testing) continue ;; esac
     if [ -n "$(git -C "$wt" status --porcelain 2>/dev/null)" ]; then
       echo "   WARNING: uncommitted changes in $wt"
       dirty=1
