@@ -189,6 +189,8 @@ MATERIAL_REL = 0.10
 #   framework    : React vs Angular, same backend
 #   paradigm     : SPA vs server-rendered hypermedia (htmx), same backend
 #   backend      : OfficeFloor (or the method-split mix) vs plain Spring, same front end
+#   control      : a stack of runs A/B vs Svelte/Javalin (Run C): both layers differ, but along the
+#                  ONE axis — injected or additive against neither (PLAN §2.2, CONTROL_EXPECTATION)
 # `architecture` carries a directional expectation (ARCH_EXPECTATION, a set of FRONT-END metrics),
 # and so do Run B's four crossed contrasts (CONTRAST_SPEC below): OfficeFloor vs Spring and
 # TanStack vs Angular. The rest (paradigm, and the `mixed` backend) have no pre-declared per-metric
@@ -207,6 +209,12 @@ CONTRASTS = [
     ("backend",      "htmx-officefloor",     "htmx-spring"),
     ("backend",      "tanstack-officefloor", "tanstack-mixed"),
     ("backend",      "tanstack-spring",      "tanstack-mixed"),
+    # Run C: each stack of runs A and B against the no-injection control (PLAN §2.2), the stack
+    # being the more additive side on both layers.
+    ("control",      "angular-spring",       "svelte-javalin"),
+    ("control",      "tanstack-officefloor", "svelte-javalin"),
+    ("control",      "angular-officefloor",  "svelte-javalin"),
+    ("control",      "tanstack-spring",      "svelte-javalin"),
 ]
 
 # Which declared contrasts carry a direction, by (kind, A, B). A contrast absent here is
@@ -217,6 +225,10 @@ CONTRAST_SPEC = {
     ("backend",   "angular-officefloor",  "angular-spring"):  "BACKEND_INJECTION_EXPECTATION",
     ("framework", "tanstack-officefloor", "angular-officefloor"): "FRAMEWORK_INJECTION_EXPECTATION",
     ("framework", "tanstack-spring",      "angular-spring"):  "FRAMEWORK_INJECTION_EXPECTATION",
+    ("control",   "angular-spring",       "svelte-javalin"):  "CONTROL_EXPECTATION",
+    ("control",   "tanstack-officefloor", "svelte-javalin"):  "CONTROL_EXPECTATION",
+    ("control",   "angular-officefloor",  "svelte-javalin"):  "CONTROL_EXPECTATION",
+    ("control",   "tanstack-spring",      "svelte-javalin"):  "CONTROL_EXPECTATION",
 }
 
 
@@ -407,7 +419,9 @@ def judge(rows: list[dict]) -> list[str]:
             "crossed contrasts, OfficeFloor − Spring under one front end",
             "(BACKEND_INJECTION_EXPECTATION) and TanStack − Angular over one back end",
             "(FRAMEWORK_INJECTION_EXPECTATION), were declared 2026-11-23, after Run A and before",
-            "Run B was read. These carry a pre-declared per-metric direction, so the harness marks",
+            "Run B was read. Run C's `control` contrasts, each stack of A and B − Svelte/Javalin",
+            "(CONTROL_EXPECTATION: the two together, both layers moving along the one axis), were",
+            "declared 2026-12-11, before Run C ran. These carry a pre-declared per-metric direction, so the harness marks",
             "its own disconfirmations. The other contrasts (`paradigm`, the `mixed` backend) have NO",
             "pre-declared direction and are reported descriptively (levels only) — marking one",
             "would manufacture a signal the study never predicted.",

@@ -1,4 +1,4 @@
-"""Self-test: node roots (OfficeFloor's method rule, Spring's handlers), propagation cost, and the
+"""Self-test: node roots (OfficeFloor's method rule, Spring's and Javalin's handlers), propagation cost, and the
 conservation statistics (chain spread, intervention spread S, plasticity ratio R).
 
     .venv/bin/python -m harness.conservation_selftest
@@ -79,6 +79,34 @@ def test_spring_handlers_are_nodes_when_no_wiring_or_entry_handler():
         one = deep_metrics._node_roots(d, idx[0], {"entry_handler": "Controller[^:]*::",
                                                    "handler_pattern": "Controller[^:]*::"})
         assert [r["_key"] for r in one] == [("SheetController", "get")]
+
+
+def test_javalin_controller_methods_are_nodes():
+    """The control stack (docs/PLAN.md §2.3) registers static handler methods centrally, Javalin's own
+    idiom (`app.get("/api/sheets", SheetController::list)`); the method references are the nodes, and
+    what a handler reaches through a static (here SheetStore) is in its closure. The registration
+    lambda in Application is not a node."""
+    with tempfile.TemporaryDirectory() as d:
+        _write(d, "src/main/java/app/Application.java",
+               "package app;\nimport io.javalin.Javalin;\npublic class Application {\n"
+               "  public static void main(String[] args) {\n    Javalin app = Javalin.create();\n"
+               "    app.get(\"/api/sheets\", SheetController::list);\n"
+               "    app.get(\"/actuator/health\", ctx -> ctx.result(\"UP\"));\n    app.start(3000);\n  }\n}\n")
+        _write(d, "src/main/java/app/SheetController.java",
+               "package app;\nimport io.javalin.http.Context;\npublic class SheetController {\n"
+               "  public static void list(Context ctx) { ctx.json(SheetStore.load(ctx.queryParam(\"id\"))); }\n"
+               "  public static void save(Context ctx) { if (ctx.body().isEmpty()) { return; } SheetStore.load(\"x\"); }\n}\n")
+        _write(d, "src/main/java/app/SheetStore.java",
+               "package app;\npublic class SheetStore {\n"
+               "  static int load(String id) { if (id == null) { return 0; } return 1; }\n}\n")
+        fns, idx = _index(d)
+        roots = deep_metrics._node_roots(d, idx[0], {"handler_pattern": "Controller[^:]*::"})
+        assert sorted(r["_key"] for r in roots) == [("SheetController", "list"), ("SheetController", "save")], \
+            [r["_key"] for r in roots]
+        st = deep_metrics.node_closure_stats(d, fns, {"handler_pattern": "Controller[^:]*::"}, index=idx)
+        assert st["node_count"] == 2, st
+        # Both handlers reach SheetStore.load (CC 2): list 1 + 2, save 2 + 2.
+        assert st["node_cc_max"] == 4 and st["node_path_cc"] == 1 + 2 + 2, st
 
 
 def test_propagation_cost_counts_the_diagonal():

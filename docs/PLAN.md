@@ -81,7 +81,7 @@ stream, the same agent, the same harness commit.
 Stack repositories follow the `~/officehq-<frontend>-<backend>` convention and each is driven by
 `--repo`. The four stacks of runs A and B exist (`angular-spring`, `tanstack-officefloor`,
 `angular-officefloor`, `tanstack-spring`, each with `base-empty` carrying the fixes of
-2026-10-21). The control stack does not exist yet.
+2026-10-21). The control stack, `svelte-javalin`, was built on 2026-12-11 (§2.3).
 
 ### 2.3 The control stack, selected here
 
@@ -111,6 +111,18 @@ later).
 
 The repository is `~/officehq-svelte-javalin`, built to `docs/SUT_CONTRACT.md` and the same test
 ids as the other stacks, with the Hikari `max-lifetime` fix from the start.
+
+**As built (2026-12-11), the selection confirmed by the author.** Javalin 7.3.0 on Jetty 12, JDBC
+through a static HikariCP pool (`Database`) over in-memory H2, Flyway run from `main`, the audit
+file through a static `Audit`; endpoints registered centrally in `Application` as static handler
+methods of `*Controller` classes, Javalin's documented idiom, so the backend `handler_pattern`
+(`Controller[^:]*::`) finds them as it finds Spring's. Svelte 5.60 with runes, Vite, TypeScript; a
+central route table in `App.svelte` over a twenty-line router (`router.svelte.ts`); pages under
+`pages/`. Its DESIGN.md forbids `setContext`/`getContext` and names no injection framework on
+either side. The `.svelte` files are read fully: the Svelte compiler parses them, TypeScript reads
+their scripts, and the template counts toward the component as JSX does in TSX (DESIGN.md §8,
+`harness/ts_functions.js`, probed by `parser_selftest`). Run C's contrasts, each stack of A and B
+against this one, were declared before it ran (`analyze.CONTROL_EXPECTATION`).
 
 ### 2.4 Later experiments the harness allows
 
@@ -349,6 +361,9 @@ clean, every own spec compiling; the decisions taken are in docs/STREAM.md §7 (
 were kept as Acts I and II, leaving the re-cut of Act I to the cp50 gate). The dry gate of each act
 against a real build is the next thing to do. Step 2, the control stack, is not started._
 
+_Status 2026-12-11: runs A and B are complete. Step 2 is built (§2.3); Run C is one stack, the
+control, on one laptop._
+
 ## 7. Order of work and decision gates
 
 1. **This plan** (done when this file is merged).
@@ -372,5 +387,5 @@ at a tagged commit before Run A starts and never rebuilt during the three runs, 
 registered against these runs can name what it reads. A harness fix made during a run lands on
 main for the next run; the running stream does not move.
 
-Open: whether the control run needs a
-crossed pairing of its own (it does not test the pairing confound, only the floor).
+Decided 2026-12-11: the control run is one stack, Svelte/Javalin, with no crossed pairing of its
+own (it does not test the pairing confound, only the floor; Run B tested the pairing).

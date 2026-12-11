@@ -94,6 +94,14 @@ def _check():
     assert all(fw[k] == v for k, v in analyze.ARCH_EXPECTATION.items()), "framework drifted from ARCH"
     assert set(fw) - set(analyze.ARCH_EXPECTATION) == {
         "frontend_ccdist_file_top1", "frontend_ccdist_file_hhi", "frontend_cum_change_hhi"}
+    # Run C (declared 2026-12-11, before it ran): the two single-layer declarations together.
+    ctl = analyze.CONTROL_EXPECTATION
+    assert ctl == {**analyze.BACKEND_INJECTION_EXPECTATION, **fw}, "control drifted from backend+framework"
+    assert {(k, a, b) for (k, a, b) in overview.CONTRASTS if k == "control"} == {
+        ("control", s, "svelte-javalin") for s in
+        ("angular-spring", "tanstack-officefloor", "angular-officefloor", "tanstack-spring")}
+    assert all(overview.CONTRAST_SPEC[c] == "CONTROL_EXPECTATION"
+               for c in overview.CONTRASTS if c[0] == "control")
 
     # NOT_JUDGED: correctness and whole-layer erosion are never marked, even where an older
     # declaration (ARCH, GATE) carries them, and are shown as levels beside the contrast instead.

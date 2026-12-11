@@ -1125,6 +1125,30 @@ FRAMEWORK_INJECTION_EXPECTATION = {
     "frontend_cum_change_hhi": (-1, "level"),
 }
 
+# ── Run C's contrasts (docs/PLAN.md §2.2–2.3), declared 2026-12-11 ─────────────────────────────
+# Run C is the control: Svelte over Javalin, a screen and a server with neither injection nor
+# additive composition (every datum is passed, or becomes a shared static). PLAN §1 places it past
+# the halfway (injected) stacks on the additive-against-mutative axis: "a stack with neither
+# injection nor additive composition is expected to concentrate furthest". Each of the four stacks
+# of runs A and B is therefore contrasted with it, `stack − svelte-javalin`, the stack being the
+# more additive side on BOTH layers (halfway or additive against none). Because both layers differ,
+# and in the same direction along the one axis, the declaration is the two single-layer
+# declarations together: BACKEND_INJECTION_EXPECTATION for the server and
+# FRAMEWORK_INJECTION_EXPECTATION for the screen, derived from them so they cannot drift. The pairing
+# confound these two-layer contrasts cannot exclude is what Run B tested.
+#
+# The front-end caveat: Svelte is read by the Svelte compiler plus TypeScript (harness/tsparse.py),
+# TSX and Angular by TypeScript alone. The Svelte reading counts the template toward a component
+# function as TSX's JSX counts toward its component, so the layer is measured on the same model, but
+# it is a different file format, as TSX against Angular's .ts already was.
+#
+# HONESTY NOTE: declared after runs A and B had run, and before any of Run C existed. The entries
+# follow the PLAN §1 hypothesis, not the levels of A or B.
+CONTROL_EXPECTATION = {
+    **BACKEND_INJECTION_EXPECTATION,
+    **FRAMEWORK_INJECTION_EXPECTATION,
+}
+
 # ── Never judged against a direction, whatever a declaration above says ──────────────────────
 # Fields listed here are reported DESCRIPTIVELY wherever expectations are marked (analyze's
 # between-condition table, every overview contrast), even where an older declaration carries
@@ -1270,7 +1294,8 @@ def analysis_preflight(tools: dict, layers: dict) -> list[str]:
         print(f"\nFATAL: {e}", flush=True)
         raise SystemExit(2)
     print(f"  parser ok   lizard {parser_selftest._lizard_version()} (Java), "
-          f"typescript {parser_selftest.tsparse.typescript_version()} (TS/TSX)", flush=True)
+          f"typescript {parser_selftest.tsparse.typescript_version()} (TS/TSX), "
+          f"svelte {parser_selftest.tsparse.svelte_version()} (Svelte)", flush=True)
 
     findings = [f for f in doctor.check_environment({"tools": tools}) if f.group == "analysis"]
     for f in findings:

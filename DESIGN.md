@@ -336,6 +336,18 @@ language support.
    exposes only the embedded `<script>`, so attribute logic is invisible. A shell in either would
    under-count its own front-end erosion, so the base shell should be a full-fidelity format. Backend
    Java is full-fidelity regardless.
+
+   _Since then (2026-12-11):_ TypeScript is no longer read by Lizard but by the TypeScript compiler
+   (`harness/tsparse.py`; Lizard's TS reader drops functions silently), and `.svelte` is read fully
+   for the control stack (docs/PLAN.md §2.3). The Svelte compiler pinned in `tools/package.json`
+   parses the file. Its scripts go through the same TypeScript reader. Its template counts toward a
+   component function named after the file, the way a TSX component owns its JSX: `{#if}`,
+   `{:else if}`, `{#each}`, `{#await}` and the template's `?:`, `&&`, `||` and `??` are its
+   decisions, and an inline handler or a `{#snippet}` is a function of its own
+   (`harness/ts_functions.js` states the model). `parser_selftest` probes each shape and fails the
+   run closed without it. One front-end measure still sees only the `.ts` files of a Svelte stack:
+   the ast-grep smell half of `frontend_verbosity` (ast-grep has no Svelte grammar). jscpd reads
+   `svelte` natively, so the clone half and the duplication measures see every file.
 2. **The front-end cohesion container is the file, not the class.** The plugin qualifies units as
    `Class::method` and falls back to file scope for free functions. Front-end components and hooks
    are free functions, so every front-end unit collapses to file-scope containers, and the

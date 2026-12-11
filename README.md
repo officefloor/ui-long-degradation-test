@@ -145,9 +145,9 @@ generated from `harness/oracle/`), the driver (`run_experiment`: the blind two-c
 build, serve, Playwright, scoring), `analyze` (Zero-Regression Rate, EvoScore, slopes), `metrics`
 (per-layer structural erosion) and the `gated` ImpactGate loop.
 
-Next, in the order of docs/PLAN.md §7: the dry gate of each act against a real build on
-angular-spring and tanstack-officefloor; the control stack (Svelte/Javalin); a calibration chain on
-angular-spring through cp250; then runs A, B and C.
+Runs A and B are complete. The control stack, `~/officehq-svelte-javalin` (Svelte 5 over Javalin,
+docs/PLAN.md §2.3), is built and its `.svelte` front end is read fully by the harness; Run C, that
+one stack, is next.
 
 Landlock confinement of the agent turn enforces the blind guarantee: the future specs,
 `checkpoints.yaml`, the stream's design and reference model, and the work root are unreadable, and
