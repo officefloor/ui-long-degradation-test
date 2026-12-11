@@ -167,6 +167,60 @@ def check_typescript() -> dict:
     return {"stack": "harness typescript", "version": version, "ok": ok, "cases": cases}
 
 
+# Svelte shapes (the control stack, docs/PLAN.md §2.3). lizard has no Svelte reader, so each of these is
+# blind or wrong under it; the harness reads .svelte with the Svelte compiler plus TypeScript
+# (harness/ts_functions.js). Each case is (label, source, {function name: the complexity it MUST have}).
+# The file is `Fixture.svelte`, so the component function is `Fixture`.
+_SVELTE_CASES = [
+    ("template branches count toward the component",
+     '<script lang="ts">\n  let { n }: { n: number } = $props();\n</script>\n\n'
+     "{#if n > 1}\n  <p>a</p>\n{:else if n}\n  <p>b</p>\n{/if}\n"
+     "{#each [1, 2] as v}\n  <i>{v > 1 ? v : 0}</i>\n{/each}\n",
+     {"Fixture": 5}),
+    ("an inline handler is its own function",
+     "<button onclick={() => { if (n) { go(); } }}>go</button>\n",
+     {"Fixture": 1, "(anonymous)": 2}),
+    ("a snippet is its own function",
+     "{#snippet row(r)}\n  <b>{r > 1 ? 'a' : 'b'}</b>\n{/snippet}\n{@render row(1)}\n",
+     {"row": 2, "Fixture": 1}),
+    ("script functions read by TypeScript, after a regex holding a quote",
+     '<script lang="ts">\n  const q = /["]/.test(s) ? 1 : 2;\n'
+     "  function after(n: number): number {\n    if (n > 1) { return 1; }\n    return n;\n  }\n"
+     "</script>\n<p>{after(q)}</p>\n",
+     {"after": 2, "Fixture": 2}),
+    ("a module script's top level is not the component's",
+     "<script module>\n  export const K = Math.random() > 0.5 ? 2 : 3;\n</script>\n<p>{K}</p>\n",
+     {"Fixture": 1}),
+]
+
+
+def check_svelte() -> dict:
+    """The harness's Svelte reading (harness.tsparse) on every `_SVELTE_CASES` shape. lizard's result
+    is recorded alongside, for the record."""
+    cases, ok = [], True
+    try:
+        version = tsparse.svelte_version()
+        for label, src, want in _SVELTE_CASES:
+            seen = {}
+            for f in tsparse.analyze_source_code("src/Fixture.svelte", src).function_list:
+                seen.setdefault(f.name, int(f.cyclomatic_complexity))
+            try:
+                liz = {f.name: int(f.cyclomatic_complexity) for f in
+                       lizard.analyze_file.analyze_source_code("src/Fixture.svelte", src).function_list}
+            except Exception:                                       # noqa: BLE001 - record only
+                liz = {}
+            wrong = {n: seen.get(n) for n, cc in want.items() if seen.get(n) != cc}
+            cases.append({"case": label, "ok": not wrong, "wrong": wrong, "want": want,
+                          "lizard_wrong": {n: liz.get(n) for n, cc in want.items() if liz.get(n) != cc}})
+            ok = ok and not wrong
+    except tsparse.TsParserUnavailable as e:
+        return {"stack": "harness svelte", "version": "", "ok": False, "error": str(e), "cases": []}
+    except RuntimeError as e:
+        return {"stack": "harness svelte", "version": "", "ok": False, "error": str(e), "cases": []}
+    return {"stack": "harness svelte", "version": version, "ok": ok and bool(version), "cases": cases,
+            **({} if version else {"error": "the Svelte compiler reported no version"})}
+
+
 class ParserBlind(RuntimeError):
     """A parser cannot see functions it must see. The experiment cannot be
     measured with it (a hard, fail-closed error)."""
@@ -258,6 +312,14 @@ def _ts_failure(probe: dict) -> str:
             f"functions it must: {bad} — every front-end metric would undercount such files.")
 
 
+def _svelte_failure(probe: dict) -> str:
+    if probe.get("error"):
+        return f"the Svelte parser is unavailable: {probe['error']}"
+    bad = "; ".join(f"{c['case']} (want {c['want']}, saw {c['wrong']})" for c in probe["cases"] if not c["ok"])
+    return (f"the harness Svelte reading (svelte {probe['version'] or '?'}) gets these wrong: {bad} — "
+            f"every front-end metric of a Svelte stack would misread such files.")
+
+
 def require(cfg: dict, gated: bool) -> dict:
     """Fail-closed preflight for run_experiment. Checks the harness parser always, and
     the gate's parser when a gated condition is active. Returns the gate probe (for
@@ -272,6 +334,9 @@ def require(cfg: dict, gated: bool) -> dict:
     ts_probe = check_typescript()
     if not ts_probe["ok"]:
         raise ParserBlind(_ts_failure(ts_probe))
+    sv_probe = check_svelte()
+    if not sv_probe["ok"]:
+        raise ParserBlind(_svelte_failure(sv_probe))
     if not gated:
         return {}
     # Resolve the SAME way score() does: config's cmd wins, else default_cmd(). The
@@ -316,6 +381,16 @@ def main() -> int:
               f"{'' if c['ok'] else 'missing ' + str(c['missing']) + '  '}({liz})")
     ok = ok and ts_probe["ok"]
 
+    print("\nSvelte parser self-test (template and scripts, which lizard cannot read)\n")
+    sv_probe = check_svelte()
+    if sv_probe.get("error"):
+        print(f"  [FAIL] {sv_probe['error']}")
+    for c in sv_probe["cases"]:
+        liz = f"lizard reads {c['lizard_wrong']}" if c["lizard_wrong"] else "lizard ok"
+        print(f"  [{'PASS' if c['ok'] else 'FAIL'}] {c['case']:<66} "
+              f"{'' if c['ok'] else 'want ' + str(c['want']) + ' saw ' + str(c['wrong']) + '  '}({liz})")
+    ok = ok and sv_probe["ok"]
+
     if args.config:
         import yaml
         with open(args.config) as fh:
@@ -337,7 +412,7 @@ def main() -> int:
                       f"by different parsers.")
     if not ok:
         print("\n" + _ADVICE)
-    print(f"\n{'OK — the Java and TypeScript parsers see every probed shape.' if ok else 'FAIL — a parser is blind.'}")
+    print(f"\n{'OK — the Java, TypeScript and Svelte parsers see every probed shape.' if ok else 'FAIL — a parser is blind.'}")
     return 0 if ok else 1
 
 
