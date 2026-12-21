@@ -221,6 +221,46 @@ def check_svelte() -> dict:
             **({} if version else {"error": "the Svelte compiler reported no version"})}
 
 
+# Java records (2026-12-22). lizard 1.23.0 drops EVERY function of a record that has a method returning
+# the record's own type; harness.tsparse reads records as classes (java_records_as_classes). Each case is
+# (label, source, {method name: start line}); the start lines pin that the rewrite moves no line. Names
+# are compared without their class (lizard names a method after a nested class closed above it, `Pair::n`
+# for Outer's `n`, records or not: its quirk, not the rewrite's).
+_RECORD_CASES = [
+    ("record with a method returning its own type",
+     "public record Person(long id,\n        java.util.List<String> tags) {\n"
+     "    public Person with(String tag) {\n        return new Person(id, tags);\n    }\n"
+     "    public boolean tagged() { return !tags.isEmpty(); }\n}\n",
+     {"with": 3, "tagged": 6}),
+    ("record with a static factory and an annotated component",
+     "record Range(@Min(0) int from, int to) {\n"
+     "    static Range of(int a, int b) { return new Range(Math.min(a, b), Math.max(a, b)); }\n"
+     "    int size() { return to - from; }\n}\n",
+     {"of": 2, "size": 3}),
+    ("a generic record nested in a class",
+     "class Outer {\n    record Pair<A, B>(A a, B b) {\n"
+     "        Pair<B, A> swap() { return new Pair<>(b, a); }\n    }\n"
+     "    int n() { return 1; }\n}\n",
+     {"swap": 3, "n": 5}),
+]
+
+
+def check_java_records() -> dict:
+    """The harness's Java parse (harness.tsparse) on every `_RECORD_CASES` shape; lizard's own result
+    alongside, for the record."""
+    cases, ok = [], True
+    for label, src, want in _RECORD_CASES:
+        seen = {f.name.split("::")[-1]: int(f.start_line) for f in
+                tsparse.analyze_source_code("src/main/java/fixture/R.java", src).function_list}
+        liz = {f.name.split("::")[-1] for f in
+               lizard.analyze_file.analyze_source_code("src/main/java/fixture/R.java", src).function_list}
+        wrong = {n: seen.get(n) for n, ln in want.items() if seen.get(n) != ln}
+        cases.append({"case": label, "ok": not wrong, "wrong": wrong, "want": want,
+                      "lizard_missing": sorted(set(want) - liz)})
+        ok = ok and not wrong
+    return {"stack": "harness java records", "version": tsparse.JAVA_PARSE, "ok": ok, "cases": cases}
+
+
 class ParserBlind(RuntimeError):
     """A parser cannot see functions it must see. The experiment cannot be
     measured with it (a hard, fail-closed error)."""
@@ -231,9 +271,9 @@ def _lizard_version() -> str:
 
 
 def check_lizard() -> dict:
-    """The harness's OWN in-process lizard — the one metrics.py/analyze use."""
+    """The harness's OWN in-process lizard, the way metrics.py/analyze call it (harness.tsparse)."""
     names = {f.name for f in
-             lizard.analyze_file.analyze_source_code(_FIXTURE_PATH, _AFTER).function_list}
+             tsparse.analyze_source_code(_FIXTURE_PATH, _AFTER).function_list}
     return {"stack": "harness lizard", "version": _lizard_version(),
             "units_seen": sorted(names), "ok": _EXPECTED <= names}
 
@@ -331,6 +371,11 @@ def require(cfg: dict, gated: bool) -> dict:
             f"harness lizard {harness['version']} does not see "
             f"{sorted(_EXPECTED - set(harness['units_seen']))} in an @Entity/@Table "
             f"class — every structural metric would read 0 for such files.\n{_ADVICE}")
+    rec_probe = check_java_records()
+    if not rec_probe["ok"]:
+        raise ParserBlind("the harness's Java parse misses functions of a record: "
+                          + "; ".join(f"{c['case']}: want {c['want']} saw {c['wrong']}"
+                                      for c in rec_probe["cases"] if not c["ok"]))
     ts_probe = check_typescript()
     if not ts_probe["ok"]:
         raise ParserBlind(_ts_failure(ts_probe))
@@ -370,6 +415,14 @@ def main() -> int:
     print(f"  [{'PASS' if harness['ok'] else 'FAIL'}] harness lizard "
           f"{harness['version']}: saw {harness['units_seen'] or 'NOTHING'}")
     ok = harness["ok"]
+
+    print("\nJava record self-test (lizard 1.23.0 drops a record whose method returns the record)\n")
+    rec_probe = check_java_records()
+    for c in rec_probe["cases"]:
+        liz = f"lizard misses {c['lizard_missing']}" if c["lizard_missing"] else "lizard ok"
+        print(f"  [{'PASS' if c['ok'] else 'FAIL'}] {c['case']:<56} "
+              f"{'' if c['ok'] else 'want ' + str(c['want']) + ' saw ' + str(c['wrong']) + '  '}({liz})")
+    ok = ok and rec_probe["ok"]
 
     print("\nTypeScript parser self-test (shapes lizard 1.23.0 and 1.24.1 drop functions on)\n")
     ts_probe = check_typescript()
