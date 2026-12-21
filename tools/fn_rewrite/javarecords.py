@@ -2,9 +2,10 @@
 record's own type (`public Person with(...)`, `static Range of(...)`): the file comes back with
 zero functions and no error. A compact constructor (`public R { ... }`) is also dropped.
 
-`for_lizard(src)` rewrites each `record Name(components)` header to `class Name` and blanks
-the components, keeping every newline, so lizard parses the body as a class's and every function
-keeps its real line numbers. Nothing else in the file changes.
+The harness now reads records as classes (harness.tsparse.java_records_as_classes: the header to
+`class Name`, the components blanked, every newline kept). This script measures what lizard AS IS
+missed, i.e. how far any number computed before that fix under-read the backend: `stats` here
+calls raw lizard on purpose.
 
     python tools/fn_rewrite/javarecords.py [--csv chains.csv] <stack-repo>:<run_id> [...]
 
@@ -23,24 +24,8 @@ import sys
 sys.dont_write_bytecode = True
 import lizard  # noqa: E402
 
-RECORD = re.compile(r"\brecord\s+(\w+)\s*(<[^>{]*>)?\s*\(")
-
-
-def for_lizard(src: str) -> str:
-    out, pos = [], 0
-    for m in RECORD.finditer(src):
-        if m.start() < pos:
-            continue
-        depth, i = 1, m.end()
-        while i < len(src) and depth:
-            depth += {"(": 1, ")": -1}.get(src[i], 0)
-            i += 1
-        comps = src[m.end():i]
-        out.append(src[pos:m.start()])
-        out.append(f"class {m.group(1)}{m.group(2) or ''} " + re.sub(r"[^\n]", " ", comps) + " ")
-        pos = i
-    out.append(src[pos:])
-    return "".join(out)
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from harness.tsparse import _RECORD as RECORD, java_records_as_classes as for_lizard  # noqa: E402,F401
 
 
 def stats(path: str, src: str):
@@ -95,7 +80,6 @@ def main(argv):
                 tot[2] += f0; tot[3] += f1; tot[4] += c0; tot[5] += c1
         print(f"| {stack} | {n} | {tot[0]} | {tot[1]} | {tot[2]} | {tot[3]} | {tot[4]} | {tot[5]} | {tot[5] - tot[4]} |")
     print("\nRecord files only; `fns`/`CC` summed over every chain's tip.\n")
-    sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
     from harness import ranktest as RT
     from harness.overview import CONTRASTS, CONTRAST_SPEC
     have = {c["stack"] for c in chains}

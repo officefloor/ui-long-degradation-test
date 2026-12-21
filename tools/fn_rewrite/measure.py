@@ -24,8 +24,9 @@ PREVIOUS checkpoint, and classifies what happened to that function:
                 type declarations, enum constants: whatever else)
     unparsed    the file could not be parsed
 
-Java goes through javarecords.for_lizard first: lizard 1.23.0 drops every function of a record that
-has a method returning the record's type, which would put those methods' lines under outside_other.
+Java is parsed the harness's way, records read as classes (harness.tsparse): lizard 1.23.0 alone drops
+every function of a record with a method returning the record's type, which would put those
+methods' lines under outside_other.
 
 A function's "own" lines are its span minus the spans of functions nested in it, and a removed
 line belongs to the innermost function holding it, so a lambda rewritten inside a method that
@@ -66,9 +67,6 @@ from harness import stack_layers  # noqa: E402
 from harness import metrics as M  # noqa: E402
 from harness import tsparse  # noqa: E402
 from harness.analyze import _read_captures  # noqa: E402
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from javarecords import for_lizard  # noqa: E402
 
 KINDS = ("edited", "rewritten", "renamed", "moved", "deleted",
          "outside_import", "outside_annotation", "outside_comment", "outside_other", "unparsed")
@@ -123,10 +121,7 @@ class Blobs:
         """[(name, long_name, start, end)], or None when the file cannot be parsed."""
         if sha not in self.fn_memo:
             try:
-                src = self.text(sha)
-                if path.endswith(".java"):
-                    src = for_lizard(src)     # lizard otherwise loses whole records (javarecords.py)
-                fl = tsparse.analyze_source_code(path, src).function_list
+                fl = tsparse.analyze_source_code(path, self.text(sha)).function_list
                 self.fn_memo[sha] = [(f.name, getattr(f, "long_name", f.name), int(f.start_line), int(f.end_line))
                                      for f in fl]
             except tsparse.TsParserUnavailable:

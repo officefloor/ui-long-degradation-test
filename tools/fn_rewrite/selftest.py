@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lizard  # noqa: E402
 
 import measure as Mz  # noqa: E402
-from javarecords import for_lizard  # noqa: E402
+from javarecords import for_lizard  # noqa: E402  (the harness's java_records_as_classes)
 
 
 def test_record_rewrite():
