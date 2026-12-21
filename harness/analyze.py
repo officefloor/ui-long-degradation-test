@@ -32,7 +32,7 @@ import numpy as np
 import yaml
 
 from . import (class_shape, conservation, correctness, cumulative_impact, doctor, metrics,
-               parser_selftest,
+               parser_selftest, ranktest,
                stack_label, stack_layer_options, stack_layers, stack_repo)
 from .run_experiment import CSV_FIELDS, phase_for
 
@@ -1474,17 +1474,28 @@ def write_summary(rows: list[dict], run_id: str, gammas: list[float], out_dir: s
         # GATE_EXPECTATION regardless of alphabetical order.
         if {"gated", "just-solve"} <= set(conds):
             a, b = "gated", "just-solve"
-        L += [f"## between-condition: {a} − {b}  (paired chain-bootstrap)", "",
+        L += [f"## between-condition: {a} − {b}  (paired chain-bootstrap + chain rank test)", "",
               "`exp` is the PRE-DECLARED expected direction (GATE_EXPECTATION); `!` marks a result",
               "that contradicts it and `~` one where a predicted difference did not appear. Both are",
-              "collected below. A direction only counts when its CI excludes 0 — an unresolved",
-              "difference is not a contradiction. Correctness and whole-layer erosion carry no `exp`",
-              "(NOT_JUDGED): errors are descriptive only, and erosion cannot see placement.", "",
-              "| metric | slope diff | CI low | CI high | excl 0 | level diff | exp |",
-              "|---|---:|---:|---:|:--:|---:|:--:|"]
+              "collected below. A slope direction only counts when its CI excludes 0 — an unresolved",
+              "difference is not a contradiction. A LEVEL direction rests on the chain-level rank",
+              "test (harness.ranktest: each chain's final-phase value, exact Mann-Whitney, one-sided",
+              "in the predicted direction, Holm-adjusted over the level-judged rows) when both",
+              f"conditions have {ranktest.MIN_CHAINS}+ chains, and on the materiality-gated level gap",
+              "otherwise (`by`). Correctness and whole-layer erosion carry no `exp` (NOT_JUDGED):",
+              "errors are descriptive only, and erosion cannot see placement.", "",
+              "| metric | slope diff | CI low | CI high | excl 0 | level diff | P(A>B) | p two-sided "
+              "| p Holm | by | exp |",
+              "|---|---:|---:|---:|:--:|---:|---:|---:|---:|:--:|:--:|"]
         counter = []
-        for field, _label in PLOT_FIELDS + [(f, f) for f in sorted(GATE_EXPECTATION)
-                                            if f not in {x for x, _ in PLOT_FIELDS}]:
+        fields_bc = [f for f, _ in PLOT_FIELDS] + [f for f in sorted(GATE_EXPECTATION)
+                                                   if f not in {x for x, _ in PLOT_FIELDS}]
+        ranked = {f: chain_rank(by_cond[a], by_cond[b], f) for f in fields_bc}
+        level_judged = [f for f in fields_bc if f not in NOT_JUDGED and f in GATE_EXPECTATION
+                        and GATE_EXPECTATION[f][1] != "slope"]
+        holm_p = dict(zip(level_judged, ranktest.holm(
+            [ranktest.test_p(ranked[f], GATE_EXPECTATION[f][0]) for f in level_judged])))
+        for field in fields_bc:
             m, lo, hi = bootstrap_diff_slope(by_cond[a], by_cond[b], field)
             la, lb = _level_mean(by_cond[a], field), _level_mean(by_cond[b], field)
             ldiff = (la - lb) if (la is not None and lb is not None) else None
@@ -1492,20 +1503,25 @@ def write_summary(rows: list[dict], run_id: str, gammas: list[float], out_dir: s
                 continue
             excl = "yes" if (not math.isnan(lo) and (lo > 0 or hi < 0)) else "no"
             spec = None if field in NOT_JUDGED else GATE_EXPECTATION.get(field)
+            res = ranked[field]
+            by = ""
             # The declared dimension decides WHICH observation is judged; judging a level claim
             # by its slope is a category error that manufactures false counter-signals.
             if spec is None:
                 mark = ""
             else:
                 dim = spec[1]
-                # LEVEL observation, materiality-gated: a gap below LEVEL_MATERIAL_REL of the larger
-                # magnitude is NOT a direction (untested here — no cross-condition significance test
-                # on levels), so a trivial difference is not flagged as a counter-signal.
-                lvl = 0
-                if ldiff and la is not None and lb is not None:
-                    scale = max(abs(la), abs(lb))
-                    if scale > 0 and abs(ldiff) / scale >= LEVEL_MATERIAL_REL:
-                        lvl = 1 if ldiff > 0 else -1
+                # LEVEL observation: by the chain rank test when both conditions have enough
+                # chains; otherwise materiality-gated, since a gap below LEVEL_MATERIAL_REL of the
+                # larger magnitude, with no test behind it, is not a direction.
+                lvl = ranktest.observed(res, spec[0], holm_p.get(field)) if dim != "slope" else None
+                by = "rank" if lvl is not None else ("level" if dim != "slope" else "slope")
+                if lvl is None:
+                    lvl = 0
+                    if ldiff and la is not None and lb is not None:
+                        scale = max(abs(la), abs(lb))
+                        if scale > 0 and abs(ldiff) / scale >= LEVEL_MATERIAL_REL:
+                            lvl = 1 if ldiff > 0 else -1
                 if dim == "slope":
                     obs = 0 if (excl != "yes" or m == 0) else (1 if m > 0 else -1)
                 elif dim == "level":
@@ -1517,8 +1533,10 @@ def write_summary(rows: list[dict], run_id: str, gammas: list[float], out_dir: s
                 if mark:
                     counter.append((field, spec, m, ldiff, mark))
             exp_cell = "" if spec is None else f"{'+' if spec[0] > 0 else ('-' if spec[0] < 0 else '0')}{mark}"
+            pab = "—" if res["p_ab"] is None else f"{res['p_ab']:.2f}"
             L.append(f"| {field} | {_g(m)} | {_g(lo)} | {_g(hi)} | {excl} "
-                     f"| {_g(ldiff)} | {exp_cell} |")
+                     f"| {_g(ldiff)} | {pab} | {ranktest.fmt_p(res['p_two'])} "
+                     f"| {ranktest.fmt_p(holm_p.get(field))} | {by} | {exp_cell} |")
         L.append("")
         if counter:
             L += ["### counter-signals (results against the declared expectation)", "",
@@ -1538,6 +1556,47 @@ def write_summary(rows: list[dict], run_id: str, gammas: list[float], out_dir: s
     with open(out, "w") as fh:
         fh.write("\n".join(L) + "\n")
     return out
+
+
+def chain_rank(rows_a: list[dict], rows_b: list[dict], field: str) -> dict:
+    """The chain-level rank test of group A against group B (harness.ranktest), ratio fields
+    pooled per chain as POOLED_RATIOS says."""
+    pooled = {f: (n, d) for f, n, d in POOLED_RATIOS}
+    va = ranktest.chain_values(rows_a, field, pooled)
+    vb = ranktest.chain_values(rows_b, field, pooled)
+    return ranktest.mann_whitney(list(va.values()), list(vb.values()))
+
+
+def rank_fields() -> list[str]:
+    """Every field a declared expectation names, plus the plotted headline fields: the values the
+    overview's chain rank test compares, written per chain by write_chain_values."""
+    declared = set()
+    for spec in (GATE_EXPECTATION, ARCH_EXPECTATION, BACKEND_INJECTION_EXPECTATION,
+                 FRAMEWORK_INJECTION_EXPECTATION, CONTROL_EXPECTATION):
+        declared |= set(spec)
+    return sorted(declared | {f for f, _ in PLOT_FIELDS})
+
+
+def write_chain_values(rows: list[dict], out_dir: str) -> str:
+    """chain_values.csv: one row per (condition, chain), one column per rank field, each the
+    chain's final-phase value (ratio fields pooled). This is the unit of the chain rank test
+    (docs/PLAN.md §3.2), so a reader can re-run any cross-arm test from two runs' files."""
+    pooled = {f: (n, d) for f, n, d in POOLED_RATIOS}
+    fields = rank_fields()
+    by_cond: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        by_cond[group_key(r)].append(r)
+    path = os.path.join(out_dir, "chain_values.csv")
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["condition", "chain"] + fields)
+        for cond in sorted(by_cond):
+            vals = {f: ranktest.chain_values(by_cond[cond], f, pooled) for f in fields}
+            chains = sorted({k for v in vals.values() for k in v}, key=lambda k: int(_f(k[1]) or 0))
+            for key in chains:
+                w.writerow([cond, key[1]] + ["" if key not in vals[f] else f"{vals[f][key]:.6g}"
+                                             for f in fields])
+    return path
 
 
 def write_csv(rows: list[dict], out_dir: str) -> str:
@@ -1621,6 +1680,7 @@ def main() -> int:
 
     print(f"writing csv -> {out_dir}", flush=True)
     csv_path = write_csv(rows, out_dir)
+    chain_csv = write_chain_values(rows, out_dir)
     audits = tool_lines + branch_audits(repo, run_id, cfg["app"])
     by_cond: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
@@ -1640,6 +1700,7 @@ def main() -> int:
 
     print(f"wrote {summary_path}", flush=True)
     print(f"wrote {csv_path}", flush=True)
+    print(f"wrote {chain_csv}  (per-chain final-phase values: the chain rank test's unit)", flush=True)
     print("\n" + open(summary_path).read())
     return 0
 

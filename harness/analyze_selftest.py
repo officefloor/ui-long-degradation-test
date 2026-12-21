@@ -103,6 +103,38 @@ def test_phase_means():
     _approx(vals[0], 0.0); _approx(vals[1], 2.0); _approx(vals[2], 4.0)
 
 
+def _cost_rows(cond, chains, cost):
+    out = []
+    for ch in range(1, chains + 1):
+        for r in _rows(cond, ch, [0, 0, 0]):
+            out.append({**r, "cost_usd": cost(ch), "run_id": "R"})
+    return out
+
+
+def test_chain_rank_and_chain_values_csv():
+    import csv
+    import os
+    import tempfile
+    a = _cost_rows("gated", 6, lambda c: 2.0 + c / 100)      # every gated chain costs more
+    b = _cost_rows("just-solve", 6, lambda c: 1.0 + c / 100)
+    res = A.chain_rank(a, b, "cost_usd")
+    assert res["n_a"] == 6 and res["p_ab"] == 1.0 and res["p_greater"] < 0.01, res
+    with tempfile.TemporaryDirectory() as d:
+        path = A.write_chain_values(a + b, d)
+        rows = list(csv.DictReader(open(path)))
+        assert len(rows) == 12 and {r["condition"] for r in rows} == {"gated", "just-solve"}
+        assert "cost_usd" in rows[0] and set(A.rank_fields()) <= set(rows[0])
+        g1 = next(r for r in rows if r["condition"] == "gated" and r["chain"] == "1")
+        _approx(float(g1["cost_usd"]), 2.01)
+        # the between-condition table carries the rank columns and judges levels by rank
+        out = A.write_summary(a + b, "R", [1.0], d)
+        text = open(out).read()
+        assert "chain rank test" in text and "| p Holm | by | exp |" in text, text
+        line = next(ln for ln in text.splitlines() if ln.startswith("| cost_usd |"))
+        assert "| rank |" in line, line
+    assert os.path.basename(path) == "chain_values.csv"
+
+
 
 def test_analysis_preflight_distinguishes_unset_from_broken():
     """Unset is a choice; configured-but-missing is a mistake. Conflating them is how an
