@@ -58,14 +58,23 @@ def _f(x) -> float:
     return v
 
 
+def _chain_key(rows: list[dict]):
+    """Chains are numbered per run, so "chain 1" of two runs is two chains. Rows of one run are
+    keyed by chain (as they always were). Rows of several runs, which a caller should not pass
+    but might, are keyed "<run_id>/<chain>" so their chains are never merged."""
+    multi = len({r.get("run_id") for r in rows}) > 1
+    return (lambda r: f"{r.get('run_id')}/{r.get('chain')}") if multi else (lambda r: r.get("chain"))
+
+
 def final_phase(rows: list[dict]) -> list[dict]:
     """The `late` rows; a chain without phase labels falls back to its last third by index."""
     late = [r for r in rows if (r.get("phase") or "") == "late"]
     if late:
         return late
+    key = _chain_key(rows)
     by_chain: dict = defaultdict(list)
     for r in rows:
-        by_chain[r.get("chain")].append(r)
+        by_chain[key(r)].append(r)
     out = []
     for rs in by_chain.values():
         n = max(int(_f(r.get("checkpoint")) or 0) for r in rs) or 1
@@ -74,12 +83,14 @@ def final_phase(rows: list[dict]) -> list[dict]:
 
 
 def chain_means(rows: list[dict], field: str) -> dict:
-    """chain -> mean of `field` over that chain's final phase (chains with no value omitted)."""
+    """chain -> mean of `field` over that chain's final phase (chains with no value omitted).
+    A chain is (run, chain): see `_chain_key`."""
+    key = _chain_key(rows)
     acc: dict = defaultdict(list)
     for r in final_phase(rows):
         v = _f(r.get(field))
         if not math.isnan(v):
-            acc[r.get("chain")].append(v)
+            acc[key(r)].append(v)
     return {c: sum(v) / len(v) for c, v in acc.items() if v}
 
 
@@ -249,7 +260,8 @@ def run_markdown(by_cond: dict) -> list[str]:
 # ── across runs (harness.overview) ───────────────────────────────────────────────────────────
 
 
-def overview_markdown(rows: list[dict], labels: dict, pairs: list) -> list[str]:
+def overview_markdown(rows: list[dict], labels: dict, pairs: list,
+                      cell_rows: Optional[list[dict]] = None) -> list[str]:
     """overview.md section: every series' chain spread side by side, then for each
     pre-registered contrast the ratio of the two arms' spreads (chain spread for each shared
     condition; the paper's S and R when both arms share two or more conditions).
@@ -257,13 +269,19 @@ def overview_markdown(rows: list[dict], labels: dict, pairs: list) -> list[str]:
     `labels` maps (stack, model, condition, run_id) -> series label; `pairs` is overview.pairs():
     [(kind, (stack, model, condition) A, (stack, model, condition) B)]. R is oriented B / A: a
     contrast's A is its more-additive side, so R > 1 reads as the paper's does, the less additive
-    architecture's placement moving further."""
+    architecture's placement moving further.
+
+    `cell_rows` are the rows the contrasts use: one run per (stack, model, condition)
+    (overview.contrast_rows). The per-series table always reads every row. Without `cell_rows` the
+    cells fall back to `rows`, and an arm holding several runs is then pooled. Its chains are kept
+    apart (`_chain_key`), but its runs are still mixed, so the overview always passes them."""
     by_series: dict = defaultdict(list)
-    by_cell: dict = defaultdict(list)            # (stack, model, condition) -> rows
+    by_cell: dict = defaultdict(list)            # (stack, model, condition) -> rows of one run
     for r in rows:
         key = (r["stack"], r.get("model") or "?", r.get("condition") or "?", r.get("run_id") or "?")
         by_series[labels[key]].append(r)
-        by_cell[key[:3]].append(r)
+    for r in (rows if cell_rows is None else cell_rows):
+        by_cell[(r["stack"], r.get("model") or "?", r.get("condition") or "?")].append(r)
     order = sorted(by_series)
     rng = _rng()
 

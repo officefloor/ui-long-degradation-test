@@ -179,6 +179,42 @@ def test_markdown_omits_absent_metrics_and_forms_only_declared_contrasts():
     assert "angular-spring / tanstack-officefloor" not in text
 
 
+def test_chain_means_never_merge_two_runs_chains():
+    # Chains are numbered per run: run r's chain 1 and run q's chain 1 are two chains, not one.
+    a = _rows("s", "just-solve", {1: 10, 2: 20})
+    b = [{**r, "run_id": "q"} for r in _rows("s", "just-solve", {1: 40})]
+    assert cons.chain_means(a + b, "backend_total_cc") == {"r/1": 10.0, "r/2": 20.0, "q/1": 40.0}
+    unlabelled = [{**r, "phase": ""} for r in a + b]
+    assert cons.chain_means(unlabelled, "backend_total_cc") == {"r/1": 10.0, "r/2": 20.0, "q/1": 40.0}
+
+
+def test_contrasts_use_one_run_per_arm_not_a_pool():
+    # An arm with a ten-chain run and a one-chain pilot: the contrast must read the ten-chain run
+    # alone. Pooled, the pilot's far-off chain 1 merged into chain 1 and moved both level and R.
+    from . import overview
+    a = _rows("officehq-tanstack-officefloor", "just-solve", {c: 100 + c for c in range(1, 11)})
+    b = _rows("officehq-tanstack-spring", "just-solve", {c: 100 + 5 * c for c in range(1, 11)})
+    pilot = [{**r, "run_id": "p"} for r in _rows("officehq-tanstack-spring", "just-solve", {1: 900})]
+    rows = a + b + pilot
+    chosen = overview.contrast_runs(rows)
+    cell = ("officehq-tanstack-spring", "m", "just-solve")
+    assert chosen[cell]["run"] == "r" and chosen[cell]["others"] == ["p"], chosen[cell]
+    crow = overview.contrast_rows(rows, chosen)
+    assert not any(r["run_id"] == "p" for r in crow)
+    clean = "\n".join(cons.overview_markdown(a + b, overview.series_labels(a + b), overview.pairs(a + b)))
+    fixed = "\n".join(cons.overview_markdown(rows, overview.series_labels(rows), overview.pairs(crow),
+                                             cell_rows=crow))
+    pick = lambda t: [ln for ln in t.splitlines() if ln.startswith("| amount | `total_cc` | chain")]
+    assert pick(fixed) == pick(clean), (pick(fixed), pick(clean))
+    # --arm-run picks the pilot instead, and a run the arm does not hold is refused.
+    assert overview.contrast_runs(rows, {"tanstack-spring": "p"})[cell]["run"] == "p"
+    try:
+        overview.contrast_runs(rows, {"tanstack-spring": "nope"})
+        raise AssertionError("an unknown --arm-run must be refused")
+    except SystemExit:
+        pass
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:
