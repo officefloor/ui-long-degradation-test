@@ -40,7 +40,7 @@ import math
 import os
 from collections import defaultdict
 
-from . import conservation, metric_tiers
+from . import conservation, metric_tiers, ranktest
 
 try:
     import matplotlib
@@ -340,6 +340,9 @@ def judge(rows: list[dict]) -> list[str]:
     keyed by that cell, so two runs of one arm would be averaged together."""
     from .analyze import ARCH_EXPECTATION, GATE_EXPECTATION, NOT_JUDGED, expectation_mark, judged
 
+    from .analyze import POOLED_RATIOS
+    pooled = {f: (n, d) for f, n, d in POOLED_RATIOS}
+
     by_key: dict[tuple, list[dict]] = defaultdict(list)
     for r in rows:
         by_key[(r["stack"], r.get("model") or "?", r.get("condition") or "?")].append(r)
@@ -349,33 +352,69 @@ def judge(rows: list[dict]) -> list[str]:
         vals = [v for v in vals if v is not None]
         return (sum(vals) / len(vals)) if vals else None
 
-    _HEAD = ["| metric | predicted | A | B | A − B | rel | verdict |",
-             "|---|:--:|---:|---:|---:|---:|:--:|"]
+    def rank(a, b, field):
+        """The chain-level rank test of arm A against arm B on `field` (harness.ranktest)."""
+        va = ranktest.chain_values(by_key[a], field, pooled)
+        vb = ranktest.chain_values(by_key[b], field, pooled)
+        return ranktest.mann_whitney(list(va.values()), list(vb.values()))
 
-    def _judge_field(a, b, field, spec):
-        """One table row for a field, or None when a side carries no value (blank != 0)."""
+    def family(a, b, fields, spec_map):
+        """field -> (rank result, raw p, Holm-adjusted p) for fields judged together. The family
+        is what one verdict table counts, so the correction is over exactly those fields."""
+        res = {f: rank(a, b, f) for f in fields}
+        raw = [ranktest.test_p(res[f], spec_map[f][0]) for f in fields]
+        return {f: (res[f], p, q) for f, p, q in zip(fields, raw, ranktest.holm(raw))}
+
+    _HEAD = ["| metric | predicted | A | B | A − B | rel | A chain median | B chain median | P(A>B) "
+             "| p | p Holm | by | verdict |",
+             "|---|:--:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:--:|:--:|"]
+
+    def _rank_cells(res, p, q) -> str:
+        pab = "—" if res["p_ab"] is None else f"{res['p_ab']:.2f}"
+        return (f"{_fmt(res['median_a'])} | {_fmt(res['median_b'])} | {pab} | "
+                f"{ranktest.fmt_p(p)} | {ranktest.fmt_p(q)}")
+
+    def _judge_field(a, b, field, spec, ranked):
+        """One table row for a field, or None when a side carries no value (blank != 0).
+
+        The verdict rests on the chain-level rank test (docs/PLAN.md §3.2) whenever both arms have
+        ranktest.MIN_CHAINS chains: `ranked` = (result, raw p, Holm-adjusted p), and the direction
+        is observed only when the adjusted p clears ranktest.ALPHA. With fewer chains the verdict
+        falls back to the LEVEL, as it was before the test existed, and the row says `level`."""
         la, lb = level(a, field), level(b, field)
         if la is None or lb is None:
             return None
         d = la - lb
-        # LEVEL only: this module has no chain bootstrap across stacks, so there is no
-        # significance test and none is implied.
-        #
-        # That absence needs a MATERIALITY band. The REST arm counts a direction only when it
-        # survives FDR, so a non-significant difference reads as "no difference"; here there
-        # is no such filter, and on a continuous metric an exact 0 never occurs — so every
-        # `no difference` prediction would be flagged as contradicted, which it was: cost_usd
-        # by two cents. A difference below MATERIAL_REL of the larger magnitude is therefore
-        # treated as no direction at all, which is the honest reading of an untested gap.
-        scale = max(abs(la), abs(lb))
-        material = scale > 0 and abs(d) / scale >= MATERIAL_REL
-        obs = 0 if (d == 0 or not material) else (1 if d > 0 else -1)
+        res, p, q = ranked
+        obs = ranktest.observed(res, spec[0], q)
+        by = "rank"
+        if obs is None:
+            # LEVEL fallback: too few chains for a rank verdict. A level gap has no significance
+            # test, so it needs a MATERIALITY band: on a continuous metric an exact 0 never occurs,
+            # and every `no difference` prediction would be flagged (it was: cost_usd by two
+            # cents). A gap below MATERIAL_REL of the larger magnitude is no direction at all.
+            by = "level"
+            scale = max(abs(la), abs(lb))
+            material = scale > 0 and abs(d) / scale >= MATERIAL_REL
+            obs = 0 if (d == 0 or not material) else (1 if d > 0 else -1)
         mark = expectation_mark(spec, obs)
         pred = {1: "higher", -1: "lower", 0: "no difference"}[spec[0]]
+        scale = max(abs(la), abs(lb))
         rel = f"{(abs(d) / scale * 100):.0f}%" if scale else "—"
         cell = (f"| {field} | {pred} | {_fmt(la)} | {_fmt(lb)} | {_fmt(d)} | {rel} | "
+                f"{_rank_cells(res, p, q)} | {by} | "
                 f"{'match' if not mark else ('CONTRADICTS' if mark == '!' else 'no diff')} |")
-        return (cell, mark, pred, d)
+        # The p a counter-signal is reported with is the one for what was OBSERVED: for the
+        # opposite of a predicted direction, the uncorrected one-sided p of that opposite
+        # direction; for a missing difference, the Holm p of the predicted one; for a predicted
+        # `no difference` that was contradicted, the Holm-adjusted two-sided p.
+        shown = None
+        if by == "rank":
+            if mark == "!" and spec[0] != 0:
+                shown = (res["p_less"] if spec[0] > 0 else res["p_greater"], "one-sided, opposite")
+            else:
+                shown = (q, "Holm")
+        return (cell, mark, pred, d, shown)
 
     # `gate`, `architecture` and the pairs in CONTRAST_SPEC carry a pre-declared per-metric
     # direction; the other cross-arm contrasts are reported descriptively (levels only, no marks).
@@ -386,8 +425,9 @@ def judge(rows: list[dict]) -> list[str]:
         named = CONTRAST_SPEC.get((kind, _short(a[0]), _short(b[0])))
         return getattr(_an, named) if named else KIND_SPEC.get(kind)
 
-    _HEAD_NJ = ["| metric | why not judged | A | B | A − B | rel |",
-                "|---|---|---:|---:|---:|---:|"]
+    _HEAD_NJ = ["| metric | why not judged | A | B | A − B | rel | A chain median | B chain median "
+                "| P(A>B) | p two-sided |",
+                "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
 
     def _not_judged(a, b):
         """The NOT_JUDGED fields as levels beside a marked contrast: shown, never marked."""
@@ -400,11 +440,13 @@ def judge(rows: list[dict]) -> list[str]:
                 out.append(" | ".join(cells))
         return (["Not judged (NOT_JUDGED): shown as levels, never marked.", ""] + _HEAD_NJ + out + [""]
                 if out else [])
-    _HEAD_DESC = ["| metric | tier | A | B | A − B | rel |",
-                  "|---|:--:|---:|---:|---:|---:|"]
+    _HEAD_DESC = ["| metric | tier | A | B | A − B | rel | A chain median | B chain median | P(A>B) "
+                  "| p two-sided |",
+                  "|---|:--:|---:|---:|---:|---:|---:|---:|---:|---:|"]
 
     def _desc_row(a, b, field):
-        """A levels-only row (no expectation), for a contrast with no pre-declared direction."""
+        """A row with no expectation (a contrast with no pre-declared direction, or a NOT_JUDGED
+        field): the levels and the two-sided rank test, never a verdict."""
         la, lb = level(a, field), level(b, field)
         if la is None or lb is None:
             return None
@@ -412,7 +454,10 @@ def judge(rows: list[dict]) -> list[str]:
         scale = max(abs(la), abs(lb))
         rel = f"{(abs(d) / scale * 100):.0f}%" if scale else "—"
         tg = "univ" if metric_tiers.is_universal(field) else "cond"
-        return f"| {field} | {tg} | {_fmt(la)} | {_fmt(lb)} | {_fmt(d)} | {rel} |"
+        res = rank(a, b, field)
+        pab = "—" if res["p_ab"] is None else f"{res['p_ab']:.2f}"
+        return (f"| {field} | {tg} | {_fmt(la)} | {_fmt(lb)} | {_fmt(d)} | {rel} | "
+                f"{_fmt(res['median_a'])} | {_fmt(res['median_b'])} | {pab} | {ranktest.fmt_p(res['p_two'])} |")
 
     L: list[str] = []
     counter: list[tuple] = []
@@ -423,14 +468,16 @@ def judge(rows: list[dict]) -> list[str]:
             # Same stack, same architecture: every metric is the SAME construct, so there is no
             # cross-arm tiering to apply — one table, every row counted.
             body = []
-            for field in sorted(judged(spec_map)):
-                r = _judge_field(a, b, field, spec_map[field])
+            fields = sorted(judged(spec_map))
+            fam = family(a, b, fields, spec_map)
+            for field in fields:
+                r = _judge_field(a, b, field, spec_map[field], fam[field])
                 if r is None:
                     continue
-                cell, mark, _pred, _d = r
+                cell, mark, _pred, _d, _q = r
                 body.append(cell)
                 if mark:
-                    counter.append((kind, label, field, _pred, _d, mark))
+                    counter.append((kind, label, field, _pred, _d, mark, _q))
             if body:
                 L += [f"### {kind}: {label}", ""] + _HEAD + body + [""] + _not_judged(a, b)
         elif spec_map is not None:
@@ -438,16 +485,21 @@ def judge(rows: list[dict]) -> list[str]:
             # verdict and are the ONLY ones counted as cross-arm (dis)confirmations; CONDITIONAL
             # metrics are shown as diagnostics (anchored to a per-arm unit or needing a parser some
             # arms lack), never a global ranking — the Option A policy (harness.metric_tiers).
+            # Holm is applied per table: the universal metrics are one family (they are what the
+            # verdict counts), the conditional diagnostics another.
             uni, cond = [], []
-            for field in sorted(judged(spec_map)):
-                r = _judge_field(a, b, field, spec_map[field])
+            fields = sorted(judged(spec_map))
+            fam = {**family(a, b, [f for f in fields if metric_tiers.is_universal(f)], spec_map),
+                   **family(a, b, [f for f in fields if not metric_tiers.is_universal(f)], spec_map)}
+            for field in fields:
+                r = _judge_field(a, b, field, spec_map[field], fam[field])
                 if r is None:
                     continue
-                cell, mark, _pred, _d = r
+                cell, mark, _pred, _d, _q = r
                 if metric_tiers.is_universal(field):
                     uni.append(cell)
                     if mark:
-                        counter.append((kind, label, field, _pred, _d, mark))
+                        counter.append((kind, label, field, _pred, _d, mark, _q))
                 else:
                     cond.append(cell)
             if uni:
@@ -498,11 +550,20 @@ def judge(rows: list[dict]) -> list[str]:
             "worse (Sagenschneider 2026, §5). Both are shown as levels beside each contrast.",
             "",
             "Each arm is ONE run (the table above names it); an arm's other runs are not pooled in.",
-            "These are LEVELS (means over every checkpoint of every chain). There is no significance",
-            "test across stacks here and none is implied: with few chains per series the within-arm",
-            "spread can exceed a between-arm difference, so read a direction as a direction.",
-            "`analyze`'s own tables carry the chain-bootstrap CIs. A gap below",
-            f"{int(MATERIAL_REL * 100)}% of the larger magnitude is not counted as a direction at all.",
+            "",
+            "THE VERDICT RESTS ON THE CHAIN-LEVEL RANK TEST (docs/PLAN.md §3.2; harness.ranktest):",
+            "each chain contributes one value, its mean over the final phase (a re-edit rate is",
+            "pooled over it), and the arms are compared by the exact Mann-Whitney U, one-sided in",
+            "the predicted direction (two-sided for a predicted `no difference`), Holm-adjusted",
+            "within each table. A direction is observed when the adjusted p is below",
+            f"{ranktest.ALPHA}; the opposite direction when its own one-sided p is, uncorrected, so",
+            "the correction that guards a claim cannot hide a result against it. `P(A>B)` is the",
+            "chance a chain of A beats a chain of B (0.5: no separation). A and B are LEVELS, means",
+            "over every checkpoint of every chain, shown for scale; the chain medians are the",
+            "final-phase values the test ranks. Where an arm has fewer than",
+            f"{ranktest.MIN_CHAINS} chains no rank verdict is possible, so the row is judged by its",
+            f"level (`by` = level) and a gap below {int(MATERIAL_REL * 100)}% of the larger",
+            "magnitude is not a direction.",
             "",
             "Cross-arm metrics are TIERED (harness.metric_tiers): a verdict ranks only on UNIVERSAL",
             "metrics — correctness, cost, the probe, and git-only structural measures (hot_*,",
@@ -513,11 +574,12 @@ def judge(rows: list[dict]) -> list[str]:
     if counter:
         head_c = ["### counter-signals", "",
                   "Results against what was declared. Listed so the cost of a claim travels with it.",
-                  "", "| comparison | metric | predicted | observed | A − B |",
-                  "|---|---|:--:|:--:|---:|"]
-        for kind, label, field, pred, d, mark in counter:
+                  "", "| comparison | metric | predicted | observed | A − B | p (of what was observed) |",
+                  "|---|---|:--:|:--:|---:|---:|"]
+        for kind, label, field, pred, d, mark, shown in counter:
             seen = "no difference" if mark == "~" else "the opposite"
-            head_c.append(f"| {kind}: {label} | {field} | {pred} | {seen} | {_fmt(d)} |")
+            pcell = "level, no test" if shown is None else f"{ranktest.fmt_p(shown[0])} ({shown[1]})"
+            head_c.append(f"| {kind}: {label} | {field} | {pred} | {seen} | {_fmt(d)} | {pcell} |")
         head_c.append("")
         return head + L + head_c
     return head + L + ["### counter-signals", "", "None: every declared expectation was met.", ""]

@@ -121,8 +121,45 @@ def _check():
     assert "| backend_erosion | location-blind: reads placement the wrong way |" in out2
 
 
+def _check_rank_verdict():
+    """A declared contrast with ten chains a side is judged by the chain rank test; with two
+    chains a side it falls back to the level, and says so."""
+    def arm(stack, chains, hot):
+        rows = []
+        for ch in range(1, chains + 1):
+            for cp in range(1, 10):
+                rows.append({"stack": f"officehq-{stack}", "model": "m", "run_id": "R", "condition": "just-solve",
+                             "chain": str(ch), "checkpoint": str(cp), "phase": "late" if cp > 6 else "early",
+                             "backend_hot_share": str(hot(ch)), "cost_usd": "1.0"})
+        return rows
+
+    def row(rows, field):
+        out = "\n".join(overview.judge(rows))
+        return out, next(ln for ln in out.splitlines() if ln.startswith(f"| {field} |"))
+
+    # OfficeFloor's hot share lower in every chain: predicted lower -> match, by rank.
+    _o, line = row(arm("tanstack-officefloor", 10, lambda c: 0.20 + c / 1000)
+                   + arm("tanstack-spring", 10, lambda c: 0.40 + c / 1000), "backend_hot_share")
+    assert "| rank | match |" in line, line
+    # Spring's lower instead: the opposite, by rank, and a counter-signal carrying its p.
+    out, line = row(arm("tanstack-officefloor", 10, lambda c: 0.40 + c / 1000)
+                    + arm("tanstack-spring", 10, lambda c: 0.20 + c / 1000), "backend_hot_share")
+    assert "| rank | CONTRADICTS |" in line, line
+    assert any(ln.startswith("| backend: ") and "| backend_hot_share |" in ln and "the opposite" in ln
+               for ln in out.splitlines()), out
+    # Two chains a side: no rank verdict is possible, the level decides and the row says `level`.
+    _o, line = row(arm("tanstack-officefloor", 2, lambda c: 0.20)
+                   + arm("tanstack-spring", 2, lambda c: 0.40), "backend_hot_share")
+    assert "| level | match |" in line, line
+    # Cost identical in both arms: predicted higher, no difference found -> `no diff`, by rank.
+    _o, line = row(arm("tanstack-officefloor", 10, lambda c: 0.2)
+                   + arm("tanstack-spring", 10, lambda c: 0.4), "cost_usd")
+    assert "| rank | no diff |" in line, line
+
+
 def main() -> int:
     _check()
+    _check_rank_verdict()
     print("overview selftest: OK")
     return 0
 
