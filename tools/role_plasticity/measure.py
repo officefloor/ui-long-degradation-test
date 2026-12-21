@@ -49,7 +49,8 @@ import sys
 from collections import defaultdict
 
 sys.dont_write_bytecode = True
-import lizard  # noqa: E402
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from harness import tsparse  # noqa: E402  (lizard, with Java records read as classes)
 
 VIEWS = ("full", "no-data-access", "no-data-access-val")
 
@@ -116,7 +117,7 @@ def classify(path: str, src: str):
     elif VALIDATION_CLASS.match(simple):
         whole_class = "validation"
     out = []
-    for fn in lizard.analyze_file.analyze_source_code(path, src).function_list:
+    for fn in tsparse.analyze_source_code(path, src).function_list:
         body = "\n".join(lines[fn.start_line - 1:fn.end_line])
         if whole_class:
             role = whole_class

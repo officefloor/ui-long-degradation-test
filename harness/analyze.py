@@ -1293,7 +1293,8 @@ def analysis_preflight(tools: dict, layers: dict) -> list[str]:
     except parser_selftest.ParserBlind as e:
         print(f"\nFATAL: {e}", flush=True)
         raise SystemExit(2)
-    print(f"  parser ok   lizard {parser_selftest._lizard_version()} (Java), "
+    print(f"  parser ok   lizard {parser_selftest._lizard_version()} (Java: "
+          f"{parser_selftest.tsparse.JAVA_PARSE}), "
           f"typescript {parser_selftest.tsparse.typescript_version()} (TS/TSX), "
           f"svelte {parser_selftest.tsparse.svelte_version()} (Svelte)", flush=True)
 

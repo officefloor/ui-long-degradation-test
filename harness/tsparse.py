@@ -28,6 +28,18 @@ counts the template toward a component function named after the file, the way a 
 JSX (the model is stated in ts_functions.js). No .svelte file was in runs A or B, so their numbers do not
 move.
 
+Java stays on lizard, but through `java_records_as_classes` (added 2026-12-22): lizard 1.23.0 loses EVERY
+function of a Java record that declares a method returning the record's own type (`public Person
+with(...)`, `static Range of(...)`) and reads the file as having none, without an error. A compact
+constructor (`public R { ... }`) is dropped too. Records are how both backends of runs A/B write their
+DTOs and much of their domain, unevenly: at the chains' last checkpoints it hid ~150 cyclomatic
+complexity per chain of tanstack-officefloor's backend and ~500 of tanstack-spring's
+(tools/fn_rewrite/javarecords.py). The rewrite turns each `record Name(components)` header into
+`class Name` with the components blanked, every newline kept, so lizard reads the body as a class's
+and every function keeps its real line numbers. Numbers computed before this (records.concat.csv of
+any run analysed before 2026-12-22) under-read Java records; `capture.tool_versions` records
+`java_parse` so the two can be told apart. `parser_selftest.check_java_records` pins the shape.
+
 There is NO fallback to lizard for TypeScript: a missing node or typescript raises
 `TsParserUnavailable`. Mixing the two parsers inside one run would make its numbers
 incomparable with themselves, which is worse than not running.
@@ -36,6 +48,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import threading
 from types import SimpleNamespace
@@ -118,17 +131,50 @@ class _Worker:
 _worker = _Worker()
 
 
+JAVA_PARSE = "lizard, records read as classes"
+_RECORD = re.compile(r"\brecord\s+(\w+)\s*(<[^>{]*>)?\s*\(")
+
+
+def is_java(path: str) -> bool:
+    return path.lower().endswith(".java")
+
+
+def java_records_as_classes(code: str) -> str:
+    """Each `record Name<T>(components)` header as `class Name<T>`, the components blanked to spaces
+    with their newlines kept, so lizard parses the record's body and line numbers do not move. A
+    parenthesis inside a component (an annotation's arguments) is balanced over. Everything else in
+    the file is untouched; a source with no record comes back as it was."""
+    if "record" not in code:
+        return code
+    out, pos = [], 0
+    for m in _RECORD.finditer(code):
+        if m.start() < pos:
+            continue
+        depth, i = 1, m.end()
+        while i < len(code) and depth:
+            depth += {"(": 1, ")": -1}.get(code[i], 0)
+            i += 1
+        out.append(code[pos:m.start()])
+        out.append(f"class {m.group(1)}{m.group(2) or ''} " + re.sub(r"[^\n]", " ", code[m.end():i]) + " ")
+        pos = i
+    out.append(code[pos:])
+    return "".join(out)
+
+
 def analyze_source_code(path: str, code: str):
-    """lizard.analyze_file.analyze_source_code, with TypeScript and Svelte routed to the worker.
-    Returns an object with `.function_list`, like lizard's FileInformation."""
+    """lizard.analyze_file.analyze_source_code, with TypeScript and Svelte routed to the worker and
+    Java records read as classes. Returns an object with `.function_list`, like lizard's FileInformation."""
     if _worker_parsed(path):
         return SimpleNamespace(filename=path, function_list=_worker.analyse(path, code))
+    if is_java(path):
+        code = java_records_as_classes(code)
     return lizard.analyze_file.analyze_source_code(path, code)
 
 
 def analyze_file(path: str):
-    """lizard.analyze_file, with TypeScript and Svelte routed to the worker."""
-    if _worker_parsed(path):
+    """lizard.analyze_file, with TypeScript and Svelte routed to the worker and Java records read as
+    classes."""
+    if _worker_parsed(path) or is_java(path):
         with open(path, encoding="utf-8", errors="replace") as fh:
             return analyze_source_code(path, fh.read())
     return lizard.analyze_file(path)
