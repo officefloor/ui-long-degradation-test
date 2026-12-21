@@ -16,6 +16,16 @@ the series label is built from the data rather than from directory names:
     view exists to show. Comparisons (`pairs`) hold the model constant on both sides;
   * chains within a series ARE averaged per checkpoint, exactly as `analyze` does.
 
+Contrasts compare ONE run per arm. A declared contrast (and a gate pair) is keyed by (stack,
+model, condition), and an arm can hold several runs of that key: a pilot, a repeat, a run of a
+different length. Their rows must not be pooled into one arm. A level over a pooled arm mixes
+horizons and harness versions, and the chain spread would merge each run's "chain 1" into one
+chain, since chains are numbered per run. Each arm is therefore represented by one run,
+`contrast_runs`: the one with the most chains, then the most checkpoints, then the newest run id.
+`--arm-run` overrides that choice. The overview prints which run stands for each arm and which
+runs were left out of the contrasts. Every run still appears as its own series in the tables and
+graphs.
+
 Nothing is recomputed: this is a pure read of the CSVs `analyze` already wrote, so it costs
 seconds and can be re-run after any single run is re-analysed.
 
@@ -236,6 +246,58 @@ def _short(stack: str) -> str:
     return stack.replace("officehq-", "")
 
 
+def _cell(r: dict) -> tuple:
+    return (r["stack"], r.get("model") or "?", r.get("condition") or "?")
+
+
+def contrast_runs(rows: list[dict], overrides: dict | None = None) -> dict[tuple, dict]:
+    """(stack, model, condition) -> {"run": the run_id that represents the arm in the contrasts,
+    "why": how it was chosen, "others": the cell's other run ids, left out of the contrasts}.
+
+    Default: most chains, then most checkpoints, then newest run id, so a ten-chain run outranks a
+    one-chain pilot and the longer of two runs wins. `overrides` maps a short stack ("angular-spring")
+    or "stack/condition" to a run id. An override naming a run the cell does not hold raises
+    SystemExit; silently falling back would contrast the wrong run."""
+    overrides = overrides or {}
+    stats: dict[tuple, dict] = defaultdict(lambda: defaultdict(lambda: {"chains": set(), "cps": set()}))
+    for r in rows:
+        s = stats[_cell(r)][r.get("run_id") or "?"]
+        s["chains"].add(r.get("chain"))
+        s["cps"].add(r.get("checkpoint"))
+    out: dict[tuple, dict] = {}
+    for cell, runs in stats.items():
+        short = _short(cell[0])
+        forced = overrides.get(f"{short}/{cell[2]}") or overrides.get(short)
+        if forced is not None:
+            if forced not in runs:
+                raise SystemExit(f"--arm-run {short}: run {forced} is not analysed for {short}/{cell[2]} "
+                                 f"(have: {', '.join(sorted(runs))})")
+            run, why = forced, "--arm-run"
+        else:
+            run = max(runs, key=lambda k: (len(runs[k]["chains"]), len(runs[k]["cps"]), k))
+            why = "only run" if len(runs) == 1 else "most chains, then checkpoints, then newest"
+        out[cell] = {"run": run, "why": why, "chains": len(runs[run]["chains"]),
+                     "checkpoints": len(runs[run]["cps"]), "others": sorted(k for k in runs if k != run)}
+    return out
+
+
+def contrast_rows(rows: list[dict], chosen: dict[tuple, dict]) -> list[dict]:
+    """The rows of each arm's representative run only: what every contrast is computed from."""
+    return [r for r in rows if (r.get("run_id") or "?") == chosen[_cell(r)]["run"]]
+
+
+def contrast_runs_markdown(chosen: dict[tuple, dict]) -> list[str]:
+    L = ["## Runs standing for each arm in the contrasts", "",
+         "A contrast compares one run per arm (see the module docstring): pooling an arm's runs would",
+         "mix horizons and merge their chains. Left-out runs are still shown as their own series above.", "",
+         "| stack | model | condition | run_id | chains | checkpoints | chosen by | left out of contrasts |",
+         "|---|---|---|---|---:|---:|---|---|"]
+    for (stack, model, cond), c in sorted(chosen.items()):
+        L.append(f"| {_short(stack)} | {model} | {cond} | {c['run']} | {c['chains']} | {c['checkpoints']} "
+                 f"| {c['why']} | {', '.join(c['others']) or '—'} |")
+    return L + [""]
+
+
 def pairs(rows: list[dict]):
     """The comparisons worth judging: the pre-registered CONTRASTS, plus the `gate` control
     (same stack, gated vs just-solve). Both sides of every pair share the agent MODEL — a
@@ -272,7 +334,10 @@ def pairs(rows: list[dict]):
 
 
 def judge(rows: list[dict]) -> list[str]:
-    """Every declared expectation, checked against every comparison the data supports."""
+    """Every declared expectation, checked against every comparison the data supports.
+
+    `rows` must hold ONE run per (stack, model, condition) (`contrast_rows`): the levels here are
+    keyed by that cell, so two runs of one arm would be averaged together."""
     from .analyze import ARCH_EXPECTATION, GATE_EXPECTATION, NOT_JUDGED, expectation_mark, judged
 
     by_key: dict[tuple, list[dict]] = defaultdict(list)
@@ -432,6 +497,7 @@ def judge(rows: list[dict]) -> list[str]:
             "which is location-blind and reads an additive arm's spread-out leaf algorithms as",
             "worse (Sagenschneider 2026, §5). Both are shown as levels beside each contrast.",
             "",
+            "Each arm is ONE run (the table above names it); an arm's other runs are not pooled in.",
             "These are LEVELS (means over every checkpoint of every chain). There is no significance",
             "test across stacks here and none is implied: with few chains per series the within-arm",
             "spread can exceed a between-arm difference, so read a direction as a direction.",
@@ -515,7 +581,16 @@ def main() -> int:
                     help="directory holding <run_id>/analysis/records.concat.csv (default: results)")
     ap.add_argument("--out", default=None,
                     help="output directory (default: <results>/overview)")
+    ap.add_argument("--arm-run", action="append", default=[], metavar="STACK[/CONDITION]=RUN_ID",
+                    help="the run that stands for an arm in the contrasts, overriding the default "
+                         "(most chains, then checkpoints, then newest); repeatable")
     args = ap.parse_args()
+    overrides = {}
+    for spec in args.arm_run:
+        key, sep, run = spec.partition("=")
+        if not sep or not key or not run:
+            ap.error(f"--arm-run wants STACK[/CONDITION]=RUN_ID, got {spec!r}")
+        overrides[key.replace("officehq-", "")] = run
 
     rows = load(args.results)
     if not rows:
@@ -553,10 +628,17 @@ def main() -> int:
         if plot(rows, field, title, os.path.join(out_dir, f"{field}.png")):
             n_plots += 1
 
+    chosen = contrast_runs(rows, overrides)
+    crow = contrast_rows(rows, chosen)
+    for (stack, _m, cond), c in sorted(chosen.items()):
+        if c["others"]:
+            print(f"  contrasts use {_short(stack)}/{cond} @ {c['run']} ({c['why']}); "
+                  f"not pooled: {', '.join(c['others'])}")
     summary = os.path.join(out_dir, "overview.md")
     with open(summary, "w") as fh:
-        fh.write("\n".join(summarise(rows) + judge(rows)
-                            + conservation.overview_markdown(rows, labels, pairs(rows))) + "\n")
+        fh.write("\n".join(summarise(rows) + contrast_runs_markdown(chosen) + judge(crow)
+                            + conservation.overview_markdown(rows, labels, pairs(crow), cell_rows=crow))
+                 + "\n")
     print(f"wrote {summary}")
     print(f"wrote {all_csv}")
     print(f"wrote {n_plots} graph(s) to {out_dir}")
