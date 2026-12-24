@@ -313,11 +313,35 @@ def test_finalise_commits_to_branch():
     shutil.rmtree(wr)
 
 
+def test_write_json_is_atomic():
+    """A result is never left half-written: a failed dump keeps the old file and leaves no temp."""
+    from . import capture
+    d = tempfile.mkdtemp()
+    try:
+        p = os.path.join(d, "sub", "cp06.json")
+        capture.write_json(p, {"a": 1})
+        _eq("write_json writes", json.load(open(p)), {"a": 1})
+
+        class Unprintable:              # json.dump falls back to str(), which fails mid-write
+            def __str__(self):
+                raise RuntimeError("boom")
+        try:
+            capture.write_json(p, {"a": 2, "x": Unprintable()})
+            raise AssertionError("write_json should have raised")
+        except RuntimeError:
+            pass
+        _eq("failed write keeps the old content", json.load(open(p)), {"a": 1})
+        _eq("failed write leaves no temp", sorted(os.listdir(os.path.dirname(p))), ["cp06.json"])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def main() -> int:
     for fn in (test_kinds, test_enqueue_idempotent_fifo_and_per_run,
                test_process_recovers_and_continues, test_queue_missing,
                test_summarise_baseline_from_full_only, test_outcomes_and_timeout,
-               test_tests_use_system_tmp, test_clean_temp_dirs, test_finalise_commits_to_branch):
+               test_tests_use_system_tmp, test_clean_temp_dirs, test_finalise_commits_to_branch,
+               test_write_json_is_atomic):
         fn()
     print("OK — test queue tests passed")
     return 0

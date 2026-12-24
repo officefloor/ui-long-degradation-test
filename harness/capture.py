@@ -37,12 +37,14 @@ derive step reads).
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 from . import agent
 from . import impact_gate as impact_gate_mod
@@ -355,9 +357,28 @@ def checkpoint_record(k: int, cp_id: str, phase: str, shas: dict, agent_result,
 
 
 def write_json(path: str, obj) -> None:
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w") as fh:
-        json.dump(obj, fh, indent=2, default=str)
+    """Write `obj` as JSON so that `path` is either its old content or the whole new one, even if
+    the machine dies mid-write: a temp file beside it, flushed to disk, renamed over it, and the
+    directory flushed so the rename lasts. A plain write once left a 0-byte result after the
+    2026-12-21 hard reset (Run C, chain 8 cp06), which failed that chain's finalise days later."""
+    d = os.path.dirname(path) or "."
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix="." + os.path.basename(path) + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w") as fh:
+            json.dump(obj, fh, indent=2, default=str)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(tmp)
+        raise
+    dfd = os.open(d, os.O_RDONLY)
+    try:
+        os.fsync(dfd)
+    finally:
+        os.close(dfd)
 
 
 def snapshot_config(config_path: str | None, checkpoints_path: str | None,
