@@ -236,8 +236,8 @@ def vals(pc, stack, metric, stat):
 def growth_table(pc, stacks) -> list[str]:
     md = ["## 1. Does it grow? Late minus early, per arm", "",
           "Cell: median chain delta (late − early) and, in brackets, chains rising / chains, exact signed-rank p "
-          "(two-sided). Parser-derived concentration (†) is stale for Java until the run is re-analysed with the "
-          "2026-12-22 record fix.", "",
+          "(two-sided). † marks parser-derived concentration: architecture-conditional (harness.metric_tiers), "
+          "so compare it within an arm, not across arms.", "",
           "| metric | " + " | ".join(stacks) + " |", "|---|" + "---|" * len(stacks)]
     for metric, fam in metrics_for(["backend", "frontend"]):
         cells = []
