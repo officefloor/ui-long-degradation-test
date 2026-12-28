@@ -3,6 +3,7 @@
 # declarative validation): measure every late-phase checkpoint, then report R per view.
 # Pure derive, read-only on the stack repos; output goes to results/role_plasticity/ (gitignored).
 #   tools/role_plasticity/run.sh [<stack-repo>:<run_id> ...]   (default: Runs A, B and C)
+# Then leavek.py: leave-k-out robustness of R, over these views and the overview's harness metrics.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 PY="${PY:-$(git rev-parse --path-format=absolute --git-common-dir)/../.venv/bin/python}"
@@ -14,4 +15,7 @@ targets=("$@")
   ~/officehq-svelte-javalin:202612111-sj)
 nice -n 19 "$PY" -I tools/role_plasticity/measure.py --out "$OUT" "${targets[@]}"
 "$PY" -I tools/role_plasticity/plasticity.py "$OUT/checkpoints.csv" --out "$OUT/report.md" >/dev/null
-echo "wrote $OUT/report.md"
+"$PY" -I tools/role_plasticity/selftest.py
+"$PY" -I tools/role_plasticity/leavek.py --views "$OUT/checkpoints.csv" \
+  --overview "$(dirname "$OUT")/overview" --out "$OUT/leavek.md"
+echo "wrote $OUT/report.md and $OUT/leavek.md"
